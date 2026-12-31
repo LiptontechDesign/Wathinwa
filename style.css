@@ -167,3 +167,17 @@ html{scroll-padding-top:175px}
 
 .summary-sheet .report-totals>div:last-child{font-weight:750}
 .summary-sheet .report-totals>div:last-child strong{font-size:1.12em}
+
+/* Actual contributions fund the shopping list, separate from planned item estimates. */
+.funds-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.funds-heading .amount{font-size:clamp(1.9rem,7.6vw,2.8rem)}
+#edit-contributions{display:flex;align-items:center;gap:5px;background:#ffffff0b;color:#e4f5e9;border:1px solid #ffffff38;border-radius:10px;padding:8px 10px;font-size:.78rem;font-weight:650;min-height:39px}
+.funds-balances{margin-top:17px;padding-top:14px;border-top:1px solid #ffffff26;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.funds-balances .balance-amt{font-size:clamp(1.14rem,4.8vw,1.65rem);line-height:1.2}
+.funds-balances .balance .balance-amt{color:#c6f3d5}
+.funds-balances .balance-amt.over{color:#ffd3bc}
+.funds-balances .eyebrow{font-size:.75rem}
+.contributions-overview{display:grid;grid-template-columns:1fr auto;gap:8px;background:#eef4ee;padding:12px;border-radius:10px;font-size:.82rem}
+.contributions-overview strong{text-align:right;font-variant-numeric:tabular-nums}
+#contribution-preview{color:var(--green-dark);font-weight:700;margin:11px 0 0}
+#collection-target{font-size:.74rem}

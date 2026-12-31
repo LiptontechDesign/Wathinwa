@@ -1,6 +1,8 @@
 "use strict";
 const BASE_ITEMS=CATEGORIES.flatMap(c=>c.items);
 const CASH_BUDGET=BASE_ITEMS.filter(i=>!i.provided).reduce((sum,i)=>sum+i.budget,0);
+const INITIAL_CONTRIBUTIONS=50000, CONTRIBUTION_TARGET=70000;
+let contributed=INITIAL_CONTRIBUTIONS;
 let customItems=[], removedIds=new Set(), ITEMS, BY_ID, BUYABLE, STORE_ITEMS, ACTIVE_CATEGORIES;
 function rebuildCatalog(){
   ACTIVE_CATEGORIES=[...CATEGORIES,{id:"X",name:"Additional items",items:customItems}];
@@ -35,6 +37,8 @@ const fixedUnitText=item=>{
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const validAmount=v=>v!==""&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0;
+function validContribution(v){return validAmount(v)&&Number(v)<=1000000000;}
+function readContribution(raw){contributed=validContribution(raw?.__contributed)?round(Number(raw.__contributed)):INITIAL_CONTRIBUTIONS;}
 function normalize(raw){
   const out={};
   if(!raw||typeof raw!=="object")return out;
@@ -59,13 +63,14 @@ function importReceipt(raw){
   return raw?.__receipt===RECEIPT_VERSION?normalize(raw):receiptSnapshot(raw);
 }
 function saveSnapshot(next){
-  const payload=JSON.stringify({...next,__receipt:RECEIPT_VERSION,__items:customItems,__removed:[...removedIds]});
+  const payload=JSON.stringify({...next,__receipt:RECEIPT_VERSION,__items:customItems,__removed:[...removedIds],__contributed:contributed});
   localStorage.setItem(STORAGE_KEY,payload);
   if(localStorage.getItem(STORAGE_KEY)!==payload)throw new Error("Storage verification failed");
 }
 try{
   const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
   readCatalog(raw);
+  readContribution(raw);
   state=importReceipt(raw);
   if(raw?.__receipt!==RECEIPT_VERSION){
     if(Object.keys(raw||{}).length)localStorage.setItem(STORAGE_KEY+"-before-kenol-receipt",JSON.stringify(raw));
@@ -102,11 +107,13 @@ function updateStorage(){
   byId("bottom-save").classList.toggle("warn",!storageOK);
 }
 function refreshSummary(){
-  const s=stats(), pct=BUYABLE.length?Math.round(100*s.bought/BUYABLE.length):100, remaining=round(CASH_BUDGET-s.spent);
+  const s=stats(), pct=BUYABLE.length?Math.round(100*s.bought/BUYABLE.length):100, remaining=round(contributed-s.spent);
+  byId("contributed").textContent=money(contributed);
   byId("spent").textContent=money(s.spent);
   byId("remaining").textContent=money(Math.abs(remaining));
   byId("remaining").classList.toggle("over",remaining<0);
-  byId("balance-label").textContent=remaining<0?"Over cash budget":"Cash remaining";
+  byId("balance-label").textContent=remaining<0?"Contribution shortfall":"Balance remaining";
+  byId("collection-target").textContent="Target "+money(CONTRIBUTION_TARGET)+" · "+(contributed>=CONTRIBUTION_TARGET?"Reached":money(CONTRIBUTION_TARGET-contributed)+" outstanding");
   byId("progress-label").textContent=s.bought+" of "+BUYABLE.length+" items bought";
   byId("pct").textContent=pct+"%";
   byId("progress-fill").style.width=pct+"%";
@@ -265,6 +272,7 @@ byId("export").addEventListener("click",()=>{
     rows.push([cat.name,displayName(item),pack(item),item.budget,item.provided?0:item.budget,removedIds.has(item.id)?"Removed":item.provided?"Provided":rec.done?"Bought":"To buy",item.provided?"":rec.mode,item.provided?"":rec.value,item.provided||removedIds.has(item.id)?0:rec.done?paid??"":""]);
   }
   const s=stats();rows.push(["","","","44660",CASH_BUDGET,"TOTAL","","",s.spent]);
+  rows.push([],["Contribution summary","Amount (KSh)"],["Total contributions received",contributed],["Actual shopping spent",s.spent],["Balance remaining",round(contributed-s.spent)]);
   const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
   const a=document.createElement("a");a.href=url;a.download="Wathinwa_Shopping_Record.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -273,7 +281,7 @@ window.addEventListener("storage",e=>{
   if(e.key===BACKUP){syncBackup();return}
   if(e.key!==STORAGE_KEY)return;
   if(guard.open){guard.close();toast("List updated in another tab. Please try again.")}
-  try{const raw=JSON.parse(e.newValue||"{}");readCatalog(raw);state=importReceipt(raw);render();if(byId("archive-dialog").open)renderArchive()}catch{}
+  try{const raw=JSON.parse(e.newValue||"{}");readCatalog(raw);readContribution(raw);state=importReceipt(raw);render();if(byId("archive-dialog").open)renderArchive()}catch{}
 });
 
 const list=byId("list"), guard=byId("guard"), BACKUP=STORAGE_KEY+"-backup";
@@ -482,6 +490,27 @@ byId("add-form").onsubmit=e=>{
   byId("add-dialog").close();query="";byId("search").value="";chooseStore(false);setFilter("all");
   toast("Item added to the shopping list.");
 };
+function updateContributionDraft(){
+  const value=byId("contribution-amount").value;
+  if(!validContribution(value)){byId("contribution-preview").textContent="Enter the total contributions received.";byId("contributions-outstanding").textContent="—";return;}
+  const total=round(Number(value)),balance=round(total-stats().spent);
+  byId("contributions-outstanding").textContent=money(Math.max(0,CONTRIBUTION_TARGET-total));
+  byId("contribution-preview").textContent=(balance<0?"Contribution shortfall: ":"Balance after shopping: ")+money(Math.abs(balance));
+}
+byId("edit-contributions").onclick=()=>{
+  byId("contribution-amount").value=String(contributed);
+  updateContributionDraft();byId("contributions-dialog").showModal();
+};
+byId("contribution-amount").oninput=updateContributionDraft;
+byId("cancel-contributions").onclick=()=>byId("contributions-dialog").close();
+byId("contributions-form").onsubmit=e=>{
+  e.preventDefault();
+  const value=byId("contribution-amount").value;
+  if(!validContribution(value))return;
+  contributed=round(Number(value));persist();refreshSummary();
+  byId("contributions-dialog").close();
+  toast(storageOK?"Contribution total saved.":"Updated in this tab only. Storage unavailable.");
+};
 syncBackup();
 render();
 
@@ -496,12 +525,11 @@ function reportName(item){
   if(item.id.startsWith("X-")||item.id==="G5")return displayName(item);
   return displayName(item).split(" (")[0];
 }
-const TOTAL_CONTRIBUTED=50000;
 function spendingReport(){
-  const s=stats(), remaining=round(TOTAL_CONTRIBUTED-s.spent);
+  const s=stats(), remaining=round(contributed-s.spent);
   const rows=BUYABLE.filter(i=>get(i).done).map(i=>({id:i.id,name:reportName(i),qty:REPORT_QTY[i.id]||pack(i),paid:totalFor(i)}));
   const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
-  return {rows,collected:TOTAL_CONTRIBUTED,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date};
+  return {rows,collected:contributed,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date};
 }
 const reportBalanceLabel=r=>r.balance<0?"Shortfall":"Balance remaining";
 const reportBalance=r=>money(Math.abs(r.balance));

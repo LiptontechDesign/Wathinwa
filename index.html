@@ -7,19 +7,23 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261231-6">
+  <link rel="stylesheet" href="style.css?v=20261231-7">
 </head>
 <body>
   <main class="app">
     <header class="hero">
       <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="removed-items">Removed items</button><button id="export">Export shopping record (CSV)</button><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
-        <div class="overview-top">
-          <div><p class="eyebrow">Overall spent</p><div class="amount" id="spent">KSh 6,132</div></div>
-          <div class="balance"><p class="eyebrow" id="balance-label">Cash remaining</p><div class="balance-amt" id="remaining">KSh 20,528</div></div>
+        <div class="funds-heading">
+          <div><p class="eyebrow">Total contributions received</p><div class="amount" id="contributed">KSh 50,000</div></div>
+          <button type="button" id="edit-contributions" aria-haspopup="dialog" aria-controls="contributions-dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Update</button>
+        </div>
+        <div class="funds-balances">
+          <div><p class="eyebrow">Actual shopping spent</p><div class="balance-amt" id="spent">KSh 6,132</div></div>
+          <div class="balance"><p class="eyebrow" id="balance-label">Balance remaining</p><div class="balance-amt" id="remaining">KSh 43,868</div></div>
         </div>
         <div class="progress-info"><span id="progress-label">15 of 37 items bought</span><span id="pct">41%</span></div><div class="progress-track" role="progressbar" aria-label="Items bought" aria-valuemin="0" aria-valuemax="37" aria-valuenow="15"><div id="progress-fill"></div></div>
-        <div class="overview-meta"><span>Cash budget <strong>KSh 26,660</strong></span><span id="unpriced-count" hidden></span></div>
+        <div class="overview-meta"><span id="collection-target">Contribution target: KSh 70,000</span><span id="unpriced-count" hidden></span></div>
       </section>
     </header>
     <section class="filters" aria-label="Shopping list filters">
@@ -40,7 +44,7 @@
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v6</small></footer>
+    <footer><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v7</small></footer>
   </main>
   <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
@@ -62,6 +66,16 @@
         <input id="word" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </label>
       <div class="actions"><button type="button" id="cancel" autofocus>Cancel</button><button id="apply" type="submit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="contributions-dialog" class="manage-dialog" aria-labelledby="contributions-title">
+    <form id="contributions-form">
+      <h2 id="contributions-title">Update contributions</h2>
+      <div class="contributions-overview"><span>Collection target</span><strong>KSh 70,000</strong><span>Outstanding to target</span><strong id="contributions-outstanding">KSh 20,000</strong></div>
+      <label for="contribution-amount">Total received to date (KSh)</label>
+      <input id="contribution-amount" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" required>
+      <p id="contribution-preview"></p>
+      <div class="actions"><button type="button" id="cancel-contributions">Cancel</button><button class="primary" type="submit">Save total</button></div>
     </form>
   </dialog>
   <dialog id="add-dialog" class="manage-dialog" aria-labelledby="add-title">
@@ -114,7 +128,7 @@
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
   <div id="receipt-print" aria-hidden="true"></div>
-  <script src="sources.js?v=20261231-6"></script>
-  <script src="data.js?v=20261231-6"></script><script src="app.js?v=20261231-6"></script>
+  <script src="sources.js?v=20261231-7"></script>
+  <script src="data.js?v=20261231-7"></script><script src="app.js?v=20261231-7"></script>
 </body>
 </html>
