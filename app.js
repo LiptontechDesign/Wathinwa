@@ -149,7 +149,7 @@ byId("list").addEventListener("click",e=>{
   if(action.dataset.action==="toggle"){
     if(rec.done){
       if(e.detail===0 && action.classList.contains("check")) openGuard("undo",item);
-      else toast("Hold the tick for 1.5 seconds to unmark.");
+      else toast("Hold anywhere on this item for 1.5 seconds to unmark.");
       return;
     }
     rec.done=true;state[item.id]=rec;persist();
@@ -205,11 +205,20 @@ window.addEventListener("storage",e=>{
 });
 
 const list=byId("list"), guard=byId("guard"), BACKUP=STORAGE_KEY+"-backup";
-let hold=null;
+const panel=byId("hold-panel");
+let hold=null, blockClick=false;
+list.addEventListener("click",e=>{
+  if(blockClick && e.detail>0){
+    e.preventDefault();e.stopImmediatePropagation();
+    blockClick=false;
+  }
+},true);
 function stopHold(){
   if(!hold)return;
   clearTimeout(hold.timer);
-  hold.button.classList.remove("holding");
+  clearTimeout(hold.preview);
+  panel.hidden=true;
+  hold.row.classList.remove("holding");
   hold=null;
 }
 function unmark(item){
@@ -219,25 +228,34 @@ function unmark(item){
 }
 list.addEventListener("pointerdown",e=>{
   stopHold();
-  const button=e.target.closest(".done:not(.provided) .check");
-  if(!button||!e.isPrimary||e.button!==0)return;
-  const item=BY_ID[button.closest("[data-item]").dataset.item];
+  blockClick=false;
+  const row=e.target.closest(".item.done:not(.provided)");
+  if(!row||!e.isPrimary||e.button!==0)return;
+  const item=BY_ID[row.dataset.item];
   if(!item||!get(item).done)return;
-  button.setPointerCapture(e.pointerId);
-  button.classList.add("holding");
+  // Keep ordinary taps targeted at the photo, checkbox or price button.
+  e.target.setPointerCapture(e.pointerId);
+  const preview=setTimeout(()=>{
+    blockClick=true;
+    row.classList.add("holding");
+    byId("toast").classList.remove("show");
+    byId("hold-title").textContent=item.name;
+    panel.classList.toggle("below",e.clientY<Math.min(190,window.innerHeight/2));
+    panel.hidden=false;
+  },180);
   const timer=setTimeout(()=>{
     stopHold();
-    if(!button.isConnected||document.hidden||!get(item).done)return;
+    if(!row.isConnected||document.hidden||!get(item).done)return;
     unmark(item);
     navigator.vibrate?.(35);
   },1500);
-  hold={timer,button,id:e.pointerId,x:e.clientX,y:e.clientY};
+  hold={timer,preview,row,id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 list.addEventListener("pointermove",e=>{
   if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>12)stopHold();
 });
 list.addEventListener("contextmenu",e=>{
-  if(e.target.closest(".done .check"))e.preventDefault();
+  if(e.target.closest(".item.done:not(.provided)"))e.preventDefault();
 });
 for(const type of ["pointerup","pointercancel","lostpointercapture","scroll","pagehide"])
   window.addEventListener(type,stopHold,true);

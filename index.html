@@ -36,6 +36,11 @@
     <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Your progress is saved on this device.</span></footer>
   </main>
   <div class="bottom-bar"><div><span>Actual spent</span><strong id="bottom-spent">KSh 0</strong></div><div class="bottom-right"><span id="bottom-count">0 / 38 bought</span><span class="saved-text" id="bottom-save">Saved on device</span></div></div>
+  <div id="hold-panel" hidden role="status">
+    <strong id="hold-title"></strong>
+    <div class="hold-track"><div></div></div>
+    <span>Keep holding to unmark · Release to cancel</span>
+  </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="guard" aria-labelledby="guard-title">
     <form id="guard-form">
