@@ -7,12 +7,12 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261231-2">
 </head>
 <body>
   <main class="app">
     <header class="hero">
-      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
+      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
         <div class="overview-top">
           <div><p class="eyebrow">Overall spent</p><div class="amount" id="spent">KSh 6,132</div></div>
@@ -38,9 +38,9 @@
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Your progress is saved on this device.</span></footer>
+    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>31 Dec receipt update · v2</small></footer>
   </main>
-  <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Saved on device</span></div></div>
+  <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
     <strong id="hold-title"></strong>
     <div class="hold-track"><div></div></div>
@@ -69,7 +69,7 @@
     <p id="photo-qty"></p>
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
-  <script src="sources.js"></script>
-  <script src="data.js"></script><script src="app.js"></script>
+  <script src="sources.js?v=20261231-2"></script>
+  <script src="data.js?v=20261231-2"></script><script src="app.js?v=20261231-2"></script>
 </body>
 </html>

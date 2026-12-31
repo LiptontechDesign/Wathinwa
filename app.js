@@ -28,23 +28,28 @@ function normalize(raw){
 let storageOK=true;
 let state={};
 const RECEIPT_VERSION="kenol-2026-12-31";
-const savedState=()=>JSON.stringify({...state,__receipt:RECEIPT_VERSION});
-function importReceipt(raw){
+function receiptSnapshot(raw){
   const next=normalize(raw);
-  if(raw?.__receipt===RECEIPT_VERSION)return next;
   // Receipt totals are authoritative for these items; retain all other saved purchases.
   for(const [id,[total]] of Object.entries(KENOL_RECEIPT))
     next[id]={done:true,mode:"total",value:String(total)};
-  next.F5={done:false,mode:"total",value:""};
   return next;
+}
+function importReceipt(raw){
+  return raw?.__receipt===RECEIPT_VERSION?normalize(raw):receiptSnapshot(raw);
+}
+function saveSnapshot(next){
+  const payload=JSON.stringify({...next,__receipt:RECEIPT_VERSION});
+  localStorage.setItem(STORAGE_KEY,payload);
+  if(localStorage.getItem(STORAGE_KEY)!==payload)throw new Error("Storage verification failed");
 }
 try{
   const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
   state=importReceipt(raw);
   if(raw?.__receipt!==RECEIPT_VERSION){
     if(Object.keys(raw||{}).length)localStorage.setItem(STORAGE_KEY+"-before-kenol-receipt",JSON.stringify(raw));
-    localStorage.setItem(STORAGE_KEY,savedState());
   }
+  saveSnapshot(state);
 }catch(e){
   if(!Object.keys(state).length)state=importReceipt({});
   storageOK=false;
@@ -66,7 +71,7 @@ function stats(){
   return {bought:bought.length,unpriced:bought.length-priced.length,spent:round(priced.reduce((s,i)=>s+totalFor(i),0))};
 }
 function persist(){
-  try{localStorage.setItem(STORAGE_KEY,savedState());storageOK=true}
+  try{saveSnapshot(state);storageOK=true}
   catch(e){storageOK=false}
   updateStorage();
 }
@@ -199,7 +204,7 @@ byId("list").addEventListener("click",e=>{
     rec.done=true;state[item.id]=rec;persist();
     if(filter==="all"){row.outerHTML=rowHTML(item);refreshSummary()}
     else render();
-    toast(totalFor(item,rec)===null?"Bought — enter the actual price when ready.":"Item bought and price recorded.");
+    toast(!storageOK?"Marked in this tab only. Storage unavailable.":totalFor(item,rec)===null?"Bought — enter the actual price when ready.":"Item bought and price recorded.");
   }else if(action.dataset.action==="edit"){
     openGuard("edit",item);
   }else if(action.dataset.action==="mode"){
@@ -357,7 +362,8 @@ function openGuard(kind,item){
     edit:["Edit price",item?displayName(item)+" · "+pack(item):"","Save price"],
     undo:["Move back to To buy?",item?.name+" will keep its recorded price.","Unmark"],
     reset:["Reset shopping progress?","This clears ticks and prices. A copy will replace the previous backup on this device.","Reset list"],
-    restore:["Restore the last reset?","This replaces current progress with the saved copy.","Restore"]
+    restore:["Restore the last reset?","This replaces current progress with the saved copy.","Restore"],
+    receipt:["Restore Carrefour receipt?","This sets the 15 purchased family items back to the receipt amounts (KSh 6,132). Water and purchases outside Carrefour stay unchanged.","Restore receipt"]
   }[kind];
   byId("guard-title").textContent=title;
   byId("guard-info").textContent=info;
@@ -384,6 +390,10 @@ for(const kind of ["restore","reset"])byId(kind).onclick=()=>{
   if(kind==="reset"&&!hasProgress(state))return toast("The list is already clear.");
   openGuard(kind);
 };
+byId("receipt-restore").onclick=()=>{
+  document.querySelector(".options").open=false;
+  openGuard("receipt");
+};
 byId("guard-form").onsubmit=e=>{
   e.preventDefault();
   if(apply.disabled)return;
@@ -396,16 +406,17 @@ byId("guard-form").onsubmit=e=>{
   }else{
     const reset=operation==="reset";
     if(reset&&word.value!=="RESET")return;
-    const next=reset?{}:backup();
+    const restoringReceipt=operation==="receipt";
+    const next=reset?{}:restoringReceipt?receiptSnapshot(state):backup();
     guard.close();
     if(!reset&&!hasProgress(next))return toast("No backup available.");
     try{
       if(hasProgress(state))localStorage.setItem(BACKUP,JSON.stringify(state));
-      localStorage.setItem(STORAGE_KEY,JSON.stringify({...next,__receipt:RECEIPT_VERSION}));
+      saveSnapshot(next);
     }catch{return toast("Storage unavailable. Your current list is unchanged.")}
     state=next;storageOK=true;
     query="";byId("search").value="";setFilter("all");syncBackup();
-    toast(reset?"List reset. Restore from the menu.":"Progress restored.");
+    toast(reset?"List reset. Restore from the menu.":restoringReceipt?"Carrefour receipt restored.":"Progress restored.");
   }
   guard.close();
 };
