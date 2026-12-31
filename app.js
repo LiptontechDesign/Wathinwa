@@ -25,7 +25,6 @@ function readCatalog(raw){
   rebuildCatalog();
 }
 readCatalog({});
-const STORAGE_KEY="wathinwa-shopping-2026-v1";
 const byId=id=>document.getElementById(id);
 const currency=new Intl.NumberFormat("en-KE",{maximumFractionDigits:2});
 const money=n=>"KSh "+currency.format(n);
@@ -51,7 +50,6 @@ function normalize(raw){
 }
 let storageOK=false;
 let state={}, cloudBackup={}, cloudReady=false, cloudMessage="Connecting to Supabase…", cloudType="connecting";
-let legacyCandidate=null,pendingImport=null, baseline;
 const RECEIPT_VERSION="kenol-2026-12-31-verified-v2";
 function receiptSnapshot(raw){
   const next=normalize(raw);
@@ -59,32 +57,15 @@ function receiptSnapshot(raw){
     next[id]={done:true,mode:"total",value:String(total)};
   return next;
 }
-function importReceipt(raw){return raw?.__receipt===RECEIPT_VERSION?normalize(raw):receiptSnapshot(raw);}
 function fullSnapshot(next=state){
   return {...next,__receipt:RECEIPT_VERSION,__items:customItems,__removed:[...removedIds],__contributed:contributed,__backup:cloudBackup};
 }
 function readFull(raw){
   readCatalog(raw);readContribution(raw);state=normalize(raw);cloudBackup=normalize(raw.__backup||{});
 }
-// Read existing device data only to offer a one-time migration. Never write shopping data locally.
-state=receiptSnapshot({});baseline=cloudCopy(fullSnapshot());
-try{
-  const saved=localStorage.getItem(STORAGE_KEY);
-  if(saved){
-    const raw=JSON.parse(saved);
-    readCatalog(raw);readContribution(raw);state=importReceipt(raw);
-    cloudBackup=normalize(JSON.parse(localStorage.getItem(STORAGE_KEY+"-backup")||"{}"));
-    legacyCandidate=cloudCopy(fullSnapshot());
-  }
-}catch{}
-readFull(baseline);
+// Supabase is the sole source of shopping data. Never read or write old browser records.
+state=receiptSnapshot({});
 const cloudStore=makeCloudStore({onRemote:receiveCloud,onStatus:receiveCloudStatus});
-function clearLegacy(){
-  try{
-    for(const key of [STORAGE_KEY,STORAGE_KEY+"-backup",STORAGE_KEY+"-before-kenol-verified-v2"])localStorage.removeItem(key);
-  }catch{}
-  legacyCandidate=null;pendingImport=null;byId("migration").hidden=true;
-}
 function receiveCloud(snapshot){
   if(cloudReady && guard.open){guard.close();toast("Shared list changed. Please reopen the item before editing.")}
   readFull(snapshot);
@@ -93,20 +74,13 @@ function receiveCloud(snapshot){
   document.querySelector(".app").inert=false;
   render();syncBackup();
   if(byId("archive-dialog").open)renderArchive();
-  if(legacyCandidate){
-    const comparable=cloudCopy(snapshot);comparable.__backup??={};
-    if(cloudEqual(legacyCandidate,comparable)||cloudEqual(legacyCandidate,baseline))clearLegacy();
-    else byId("migration").hidden=false;
-  }
+
 }
 function receiveCloudStatus(status){
   cloudType=status.type;cloudMessage=status.message||"Connecting to Supabase…";
   storageOK=status.type==="synced";
   if(!cloudReady)byId("cloud-loading-message").textContent=cloudMessage;
   if(status.type==="conflict")toast(status.message);
-  if(storageOK&&pendingImport){
-    const ref=cloudStore.getRecord();if(ref&&cloudEqual(ref,pendingImport))clearLegacy();
-  }
   updateStorage();
 }
 let filter="all", query="", kenol=false;
@@ -344,26 +318,6 @@ byId("export-transfer").onclick=()=>{
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 };
 window.addEventListener("beforeunload",e=>{if(cloudStore.pending()){e.preventDefault();e.returnValue="";}});
-function downloadLegacy(){
-  if(!legacyCandidate)return;
-  const blob=new Blob([JSON.stringify({format:"wathinwa-shopping-transfer",version:1,record:legacyCandidate},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Wathinwa_Pre_Cloud_Record.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
-function importSharedRecord(record){
-  if(!cloudReady||!cloudValid(record))return toast("Invalid record or cloud not connected.");
-  if(!confirm("Replace the shared shopping record for everyone with this saved record? The previous cloud version will be retained on the server."))return;
-  readFull(record);pendingImport=cloudCopy(fullSnapshot());persist();render();toast("Importing record to Supabase…");
-}
-byId("import-legacy").onclick=()=>{if(legacyCandidate)importSharedRecord(legacyCandidate)};
-byId("export-legacy").onclick=downloadLegacy;
-byId("dismiss-legacy").onclick=()=>{if(confirm("Discard only this phone’s old shopping record and keep the shared cloud record? You can export it first."))clearLegacy()};
-byId("import-transfer").onclick=()=>{document.querySelector(".options").open=false;byId("import-file").click()};
-byId("import-file").onchange=async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  try{if(file.size>1000000)throw Error("File too large");const obj=JSON.parse(await file.text());if(obj.format!=="wathinwa-shopping-transfer"||obj.version!==1)throw Error("Invalid format");importSharedRecord(obj.record)}
-  catch{toast("Could not read this shopping record. Select a Wathinwa JSON export.")}
-  e.target.value="";
-};
 const list=byId("list"), guard=byId("guard");
 const panel=byId("hold-panel");
 list.addEventListener("error",e=>{
