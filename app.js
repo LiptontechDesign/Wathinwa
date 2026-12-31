@@ -11,12 +11,23 @@ function rebuildCatalog(){
   BUYABLE=ITEMS.filter(i=>!i.provided&&!removedIds.has(i.id));
   STORE_ITEMS=BUYABLE.filter(i=>KENOL[i.id]||i.kenol);
 }
+const UNIT_DEFINITIONS={piece:"pieces",kg:"kg",g:"g",L:"L",ml:"ml",loaf:"loaves",packet:"packets",bottle:"bottles",carton:"cartons",crate:"crates",bunch:"bunches",bag:"bags",box:"boxes",jerrican:"jerricans",tin:"tins",jar:"jars",roll:"rolls",tray:"trays",dozen:"dozen",item:"items",cup:"cups",bucket:"buckets",pack:"packs",sack:"sacks",bundle:"bundles",head:"heads",bar:"bars",tub:"tubs"};
+function canonicalUnit(input){
+  const raw=String(input||"").trim().slice(0,40);
+  for(const [one,many] of Object.entries(UNIT_DEFINITIONS))if([one.toLowerCase(),many.toLowerCase()].includes(raw.toLowerCase()))return one;
+  return /[a-z]/i.test(raw)?raw:"";
+}
+function quantityText(units,unit){
+  const one=canonicalUnit(unit)||"item";
+  const label=units===1?one:(UNIT_DEFINITIONS[one]||(/s$/i.test(one)?one:/(ch|sh|x|z)$/i.test(one)?one+"es":/[^aeiou]y$/i.test(one)?one.slice(0,-1)+"ies":one+"s"));
+  return new Intl.NumberFormat("en-KE",{maximumFractionDigits:4}).format(units)+" "+label;
+}
 function sanitizeCustom(x){
   if(!x||typeof x!=="object"||!/^X-[a-z0-9-]{1,80}$/.test(x.id))return null;
-  const name=String(x.name||"").trim().slice(0,100), unit=String(x.unit||"").trim().slice(0,40), units=Number(x.units);
+  const name=String(x.name||"").trim().slice(0,100), unit=canonicalUnit(x.unit)||"item", units=Number(x.units);
   if(!name||!unit||!Number.isFinite(units)||units<=0||units>100000)return null;
   const budget=Number.isFinite(Number(x.budget))&&Number(x.budget)>=0?Number(x.budget):0;
-  return {id:x.id,name,unit,units,quantity:units+" "+unit,budget,provided:false,kenol:x.kenol===true};
+  return {id:x.id,name,unit,units,quantity:quantityText(units,unit),budget,provided:false,kenol:x.kenol===true};
 }
 function readCatalog(raw){
   customItems=Array.isArray(raw?.__items)?[...new Map(raw.__items.slice(0,300).map(sanitizeCustom).filter(Boolean).map(i=>[i.id,i])).values()]:[];
@@ -31,7 +42,8 @@ const money=n=>"KSh "+currency.format(n);
 const round=n=>Math.round((n+Number.EPSILON)*100)/100;
 const fixedUnitText=item=>{
   const u=item.unit;
-  const label=item.id.startsWith("X-")?u:item.units===1||u==="kg"||u==="kg shelled"?u:u==="bunch"?"bunches":u+"s";
+  if(item.id.startsWith("X-"))return quantityText(item.units,u);
+  const label=item.units===1||u==="kg"||u==="kg shelled"?u:u==="bunch"?"bunches":u+"s";
   return item.units+" "+label;
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -68,6 +80,7 @@ state=receiptSnapshot({});
 const cloudStore=makeCloudStore({onRemote:receiveCloud,onStatus:receiveCloudStatus});
 function receiveCloud(snapshot){
   if(cloudReady && guard.open){guard.close();toast("Shared list changed. Please reopen the item before editing.")}
+  if(cloudReady && byId("add-dialog").open && editingCustomId){byId("add-dialog").close();editingCustomId=null;toast("Shared list changed. Reopen the item to edit.")}
   readFull(snapshot);
   cloudReady=true;
   byId("cloud-loading").hidden=true;
@@ -150,9 +163,13 @@ function match(item){
 function itemPriceLabel(item,rec=get(item)){
   if(item.provided)return "";
   const paid=totalFor(item,rec);
-  if(rec.done)return paid===null?"Price not recorded":rec.mode==="unit"?"Actual unit price: "+money(Number(rec.value))+" / "+item.unit:"";
+  if(rec.done){
+    if(paid===null)return "Price not recorded";
+    if(item.id.startsWith("X-")&&item.units!==1)return money(round(paid/item.units))+" per "+item.unit;
+    return rec.mode==="unit"?"Actual unit price: "+money(Number(rec.value))+" / "+item.unit:"";
+  }
   if(paid!==null)return "Price entered · not yet bought";
-  return "Est. "+money(item.budget);
+  return item.id.startsWith("X-")&&!item.budget?"Price not entered":"Est. "+money(item.budget);
 }
 function categoryTotalsHTML(items){
   const buyable=items.filter(i=>!i.provided);
@@ -197,7 +214,7 @@ function rowHTML(item){
     '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"as pending. Hold for 1.5 seconds or press Enter to confirm":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
     (item.id.startsWith("X-")?'<div class="product-photo custom-photo" aria-label="Additional item">＋</div>':'<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="'+esc(photo(item))+'" alt=""></button>')+
     '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p>'+breakdown+reference+'<div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">'+esc(itemPriceLabel(item,rec))+'</div></div>'+
-    '<div class="price-box">'+right+'<button type="button" class="remove-item" data-action="remove" aria-label="Remove '+label+'">Remove</button></div></div></article>';
+    '<div class="price-box">'+right+(item.id.startsWith("X-")?'<button type="button" class="edit-custom" data-action="edit-custom" aria-label="Edit details for '+label+'">Edit item</button>':'')+'<button type="button" class="remove-item" data-action="remove" aria-label="Remove '+label+'">Remove</button></div></div></article>';
 }
 function render(){
   stopHold();
@@ -252,6 +269,7 @@ byId("list").addEventListener("click",e=>{
     return;
   }
   if(item&&action.dataset.action==="remove"){openGuard("remove",item);return;}
+  if(item&&action.dataset.action==="edit-custom"){openItemForm(item);return;}
   if(!item||item.provided)return;
   const rec={...get(item)};
   if(action.dataset.action==="toggle"){
@@ -364,7 +382,7 @@ list.addEventListener("pointerdown",e=>{
   stopHold();
   blockClick=false;
   const row=e.target.closest(".item.done:not(.provided)");
-  if(!row||!e.isPrimary||e.button!==0||e.target.closest(".remove-item,.edit,.product-photo"))return;
+  if(!row||!e.isPrimary||e.button!==0||e.target.closest(".remove-item,.edit,.edit-custom,.product-photo"))return;
   const item=BY_ID[row.dataset.item];
   if(!item||!get(item).done)return;
   // Keep ordinary taps targeted at the photo, checkbox or price button.
@@ -491,13 +509,19 @@ function restoreItem(id){
   if(!removedIds.delete(id))return;
   rebuildCatalog();persist();render();renderArchive();toast("Item restored.");
 }
-function addItem(fields){
-  if(customItems.length>=300)return null;
-  const id="X-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+function addItem(fields,idToEdit=null){
+  if(!idToEdit&&customItems.length>=300)return null;
+  if(!canonicalUnit(fields.unit))return null;
+  const id=idToEdit||("X-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)));
   const item=sanitizeCustom({...fields,id});
   if(!item)return null;
-  customItems.push(item);rebuildCatalog();
-  state[id]={done:fields.done===true,mode:"total",value:validAmount(fields.actual)?String(fields.actual):""};
+  if(idToEdit){
+    const index=customItems.findIndex(i=>i.id===id);
+    if(index<0)return null;
+    customItems[index]=item;
+  }else customItems.push(item);
+  rebuildCatalog();
+  state[id]={done:fields.done===true,mode:fields.mode==="unit"?"unit":"total",value:validAmount(fields.actual)?String(fields.actual):""};
   persist();return item;
 }
 function renderArchive(){
@@ -508,16 +532,55 @@ byId("removed-items").onclick=()=>{
   document.querySelector(".options").open=false;renderArchive();byId("archive-dialog").showModal();
 };
 byId("archive-list").addEventListener("click",e=>{const b=e.target.closest("[data-restore]");if(b)restoreItem(b.dataset.restore)});
-byId("add-item").onclick=()=>{
-  byId("add-form").reset();byId("new-kenol").checked=kenol;byId("new-units").value="1";byId("add-dialog").showModal();
-};
+let editingCustomId=null;
+function selectedUnit(){
+  return byId("new-unit").value==="other"?canonicalUnit(byId("new-other-unit").value):byId("new-unit").value;
+}
+function updateItemDraft(){
+  const other=byId("new-unit").value==="other";
+  byId("new-other-wrap").hidden=!other;byId("new-other-unit").required=other;
+  const unit=selectedUnit(),units=Number(byId("new-units").value),mode=byId("new-price-mode").value;
+  const amount=byId("new-actual").value;
+  byId("new-actual-label").textContent=mode==="unit"?"Price per "+(unit||"unit")+" (KSh)":"Total price (KSh)";
+  byId("new-other-unit").setCustomValidity(other&&byId("new-other-unit").value&&!unit?"Enter a unit name, such as pieces, not a price.":"");
+  const preview=byId("new-preview");
+  const qty=unit&&units>0?quantityText(units,unit):"Choose quantity and unit";
+  if(validAmount(amount)&&units>0&&unit){
+    const total=round(Number(amount)*(mode==="unit"?units:1));
+    const per=mode==="unit"?Number(amount):total/units;
+    preview.textContent=qty+" · "+money(round(per))+" per "+unit+" · Total "+money(total);
+  }else preview.textContent=qty+" · Enter the actual price when known";
+}
+function openItemForm(item=null){
+  editingCustomId=item?.id||null;
+  byId("add-form").reset();
+  byId("add-title").textContent=item?"Edit shopping item":"Add shopping item";
+  byId("add-submit").textContent=item?"Save item":"Add item";
+  byId("new-unit").value="piece";
+  byId("new-price-mode").value="total";
+  byId("new-units").value="1";
+  byId("new-kenol").checked=kenol;
+  if(item){
+    const rec=get(item);const unit=canonicalUnit(item.unit);
+    byId("new-name").value=item.name;byId("new-units").value=item.units;
+    byId("new-unit").value=Object.hasOwn(UNIT_DEFINITIONS,unit)?unit:"other";
+    byId("new-other-unit").value=Object.hasOwn(UNIT_DEFINITIONS,unit)?"":unit;
+    byId("new-budget").value=item.budget||"";
+    byId("new-actual").value=rec.value;byId("new-price-mode").value=rec.mode;
+    byId("new-bought").checked=rec.done;byId("new-kenol").checked=item.kenol;
+  }
+  updateItemDraft();byId("add-dialog").showModal();
+}
+byId("add-item").onclick=()=>openItemForm();
+for(const key of ["new-units","new-unit","new-other-unit","new-price-mode","new-actual"])byId(key).addEventListener("input",updateItemDraft);
 byId("cancel-add").onclick=()=>byId("add-dialog").close();
 byId("add-form").onsubmit=e=>{
   e.preventDefault();
-  const item=addItem({name:byId("new-name").value,units:byId("new-units").value,unit:byId("new-unit").value,budget:byId("new-budget").value,actual:byId("new-actual").value,done:byId("new-bought").checked,kenol:byId("new-kenol").checked});
-  if(!item)return toast("Enter a valid name and quantity.");
-  byId("add-dialog").close();query="";byId("search").value="";chooseStore(false);setFilter("all");
-  toast("Item added to the shopping list.");
+  const unit=selectedUnit(),editing=editingCustomId;
+  const item=addItem({name:byId("new-name").value,units:byId("new-units").value,unit,budget:byId("new-budget").value,actual:byId("new-actual").value,mode:byId("new-price-mode").value,done:byId("new-bought").checked,kenol:byId("new-kenol").checked},editing);
+  if(!item)return toast("Enter a valid product name, quantity and unit.");
+  editingCustomId=null;byId("add-dialog").close();query="";byId("search").value="";chooseStore(false);setFilter("all");
+  toast(editing?"Item updated · syncing…":"Item added to the shopping list.");
 };
 function updateContributionDraft(){
   const value=byId("contribution-amount").value;
