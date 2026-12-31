@@ -27,14 +27,35 @@ function normalize(raw){
 }
 let storageOK=true;
 let state={};
-try{state=normalize(JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"))}catch(e){storageOK=false}
+const RECEIPT_VERSION="kenol-2026-12-31";
+const savedState=()=>JSON.stringify({...state,__receipt:RECEIPT_VERSION});
+function importReceipt(raw){
+  const next=normalize(raw);
+  if(raw?.__receipt===RECEIPT_VERSION)return next;
+  // Receipt totals are authoritative for these items; retain all other saved purchases.
+  for(const [id,[total]] of Object.entries(KENOL_RECEIPT))
+    next[id]={done:true,mode:"total",value:String(total)};
+  next.F5={done:false,mode:"total",value:""};
+  return next;
+}
+try{
+  const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+  state=importReceipt(raw);
+  if(raw?.__receipt!==RECEIPT_VERSION){
+    if(Object.keys(raw||{}).length)localStorage.setItem(STORAGE_KEY+"-before-kenol-receipt",JSON.stringify(raw));
+    localStorage.setItem(STORAGE_KEY,savedState());
+  }
+}catch(e){
+  if(!Object.keys(state).length)state=importReceipt({});
+  storageOK=false;
+}
 let filter="all", query="", kenol=false;
 const STORE_ITEMS=BUYABLE.filter(i=>KENOL[i.id]);
 const inScope=i=>!kenol||Boolean(KENOL[i.id]);
 const localPhoto=i=>"photos/"+i.id+".webp";
 const photo=i=>CATALOG_PHOTOS[i.id]||localPhoto(i);
 const displayName=i=>i.id==="F5"?"Drinking water (maji)":i.name;
-const pack=i=>i.id==="H2"?"1 jar of 100 g":i.quantity;
+const pack=i=>i.quantity;
 
 const get=item=>state[item.id]||{done:false,mode:"total",value:""};
 const totalFor=(item,record=get(item))=>validAmount(record.value)?round(Number(record.value)*(record.mode==="unit"?item.units:1)):null;
@@ -45,7 +66,7 @@ function stats(){
   return {bought:bought.length,unpriced:bought.length-priced.length,spent:round(priced.reduce((s,i)=>s+totalFor(i),0))};
 }
 function persist(){
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true}
+  try{localStorage.setItem(STORAGE_KEY,savedState());storageOK=true}
   catch(e){storageOK=false}
   updateStorage();
 }
@@ -74,6 +95,7 @@ function refreshSummary(){
   byId("all-count").textContent=kenol?size:ITEMS.length;
   byId("pending-count").textContent=size-count;
   byId("done-count").textContent=count;
+  byId("receipt-summary").hidden=!kenol;
   byId("scope").textContent=kenol?"Carrefour Kenol":"Shopping list";
   byId("subtotal-label").textContent=kenol?"Carrefour spent":"Overall spent";
   byId("bottom-spent").textContent=money(kenol?picked.reduce((n,i)=>n+(totalFor(i)??0),0):s.spent);
@@ -84,13 +106,16 @@ function match(item){
   if(!inScope(item))return false;
   if(filter==="pending"&&done(item))return false;
   if(filter==="done"&&(item.provided||!get(item).done))return false;
-  return !query||(item.name+" "+displayName(item)+" "+pack(item)+" "+(KENOL[item.id]||"")).toLowerCase().includes(query);
+  return !query||(item.name+" "+displayName(item)+" "+pack(item)+" "+(KENOL[item.id]||"")+" "+(KENOL_RECEIPT[item.id]?.[1]||"")).toLowerCase().includes(query);
 }
 function rowHTML(item){
   const rec=get(item), paid=totalFor(item,rec), checked=done(item);
   const status=item.provided?"":rec.done&&paid===null?" · Price needed":!rec.done&&paid!==null?" · Price entered":"";
   const label=esc(displayName(item));
-  const maker=kenol?'<span class="maker">'+esc(KENOL[item.id])+'</span>':"";
+  const maker=(kenol||KENOL_RECEIPT[item.id])?'<span class="maker">'+esc(KENOL[item.id])+'</span>':"";
+  const reference=RECEIPT_REFERENCE_ONLY.has(item.id)?'<span class="reference-photo">Reference photo</span>':"";
+  const receipt=KENOL_RECEIPT[item.id];
+  const breakdown=receipt&&rec.done&&paid===receipt[0]?'<div class="receipt-detail">'+esc(receipt[1])+'</div>':"";
   let right;
   if(item.provided){
     right='<div class="provided-tag">Provided</div><div class="provided-money">No cash cost</div>';
@@ -106,7 +131,7 @@ function rowHTML(item){
   return '<article class="item'+(checked?" done":"")+(item.provided?" provided":"")+'" data-item="'+item.id+'"><div class="row">'+
     '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"as pending. Hold for 1.5 seconds or press Enter to confirm":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
     '<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="'+esc(photo(item))+'" alt=""></button>'+
-    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p><div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
+    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p>'+breakdown+reference+'<div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
     '<div class="price-box">'+right+'</div></div></article>';
 }
 function render(){
@@ -155,7 +180,8 @@ byId("list").addEventListener("click",e=>{
   if(item && action.dataset.action==="photo"){
     byId("photo-large").onerror=function(){this.onerror=null;this.src=localPhoto(item)};
     byId("photo-large").src=photo(item);
-    byId("credit").textContent=KENOL[item.id]?"View on Carrefour Kenya ↗":"Photo source ↗";
+    byId("credit").textContent=RECEIPT_REFERENCE_ONLY.has(item.id)?"Reference photo source ↗":KENOL[item.id]?"View on Carrefour Kenya ↗":"Photo source ↗";
+    byId("photo-note").textContent=RECEIPT_REFERENCE_ONLY.has(item.id)?"Illustrative photo; actual brand is shown above.":"Packaging may vary.";
     byId("photo-title").textContent=(KENOL[item.id]?KENOL[item.id]+" · ":"")+displayName(item);
     byId("photo-qty").textContent=pack(item)+(item.provided?" · Already provided":"");
     byId("credit").href=PHOTO_SOURCES[item.id];
@@ -205,7 +231,7 @@ byId("clear-filter").addEventListener("click",()=>{query="";byId("search").value
 function csvCell(value){return '"'+String(value??"").replace(/"/g,'""')+'"'}
 byId("export").addEventListener("click",()=>{
   document.querySelector(".options").open=false;
-  const rows=[["Category","Item","Fixed quantity","Original budget (KSh)","Estimated cash cost (KSh)","Status","Actual price input mode","Actual price input (KSh)","Actual total paid (KSh)"]];
+  const rows=[["Category","Item","Quantity","Original budget (KSh)","Estimated cash cost (KSh)","Status","Actual price input mode","Actual price input (KSh)","Actual total paid (KSh)"]];
   for(const cat of CATEGORIES)for(const item of cat.items){
     const rec=get(item),paid=totalFor(item,rec);
     rows.push([cat.name,displayName(item),pack(item),item.budget,item.provided?0:item.budget,item.provided?"Provided":rec.done?"Bought":"To buy",item.provided?"":rec.mode,item.provided?"":rec.value,item.provided?0:rec.done?paid??"":""]);
@@ -219,7 +245,7 @@ window.addEventListener("storage",e=>{
   if(e.key===BACKUP){syncBackup();return}
   if(e.key!==STORAGE_KEY)return;
   if(guard.open){guard.close();toast("List updated in another tab. Please try again.")}
-  try{state=normalize(JSON.parse(e.newValue||"{}"));render()}catch{}
+  try{state=importReceipt(JSON.parse(e.newValue||"{}"));render()}catch{}
 });
 
 const list=byId("list"), guard=byId("guard"), BACKUP=STORAGE_KEY+"-backup";
@@ -375,7 +401,7 @@ byId("guard-form").onsubmit=e=>{
     if(!reset&&!hasProgress(next))return toast("No backup available.");
     try{
       if(hasProgress(state))localStorage.setItem(BACKUP,JSON.stringify(state));
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+      localStorage.setItem(STORAGE_KEY,JSON.stringify({...next,__receipt:RECEIPT_VERSION}));
     }catch{return toast("Storage unavailable. Your current list is unchanged.")}
     state=next;storageOK=true;
     query="";byId("search").value="";setFilter("all");syncBackup();

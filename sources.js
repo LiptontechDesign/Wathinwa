@@ -55,13 +55,24 @@ Object.assign(PHOTO_SOURCES,{
   "G2": "https://www.carrefour.ke/mafken/en/c/NFKEN3040102"
 });
 const CATALOG_PHOTOS={
-  "G3": "https://cdn.mafrservices.com/sys-master-root/h12/h8d/17290145497118/19450_main.jpg?im=Resize%3D376",
   "G4": "https://cdn.mafrservices.com/sys-master-root/h6f/hc3/31009010745374/140702_main.jpg?im=Resize%3D376",
   "G5": "https://cdn.mafrservices.com/sys-master-root/h54/h57/31009009664030/140709_main.jpg?im=Resize%3D376"
 };
 const KENOL={
-  D4:"Ajab All Purpose", E1:"Golden Fry", E2:"Kensalt", E3:"Kenylon",
-  E4:"Tropical Heat", E5:"Tropical Heat", H1:"Aryuva", H2:"Clovers",
-  F1:"Kinangop", F2:"Fahari ya Kenya", F3:"Kabras", F5:"Highlands",
-  G1:"Fay", G2:"Carrefour", G3:"Fay", G4:"Jinice · Blue", G5:"Jinice · Clear"
+  D4:"Ajab All Purpose", E1:"Avena", E2:"Kensalt", E3:"Peptang / Clovers",
+  E4:"Tropical Heat", E5:"Royco", H1:"Chain Kwo", H2:"Clovers",
+  F1:"Carrefour UHT", F2:"Fahari ya Kenya", F3:"Mumias", F5:"Highlands",
+  G1:"Tena Cocktail", G2:"Carrefour", G3:"Carrefour", G5:"Jinice · Clear"
 };
+
+// References for the brands confirmed on the 31 December receipt.
+Object.assign(PHOTO_SOURCES,{
+  "E1": "https://www.carrefour.ke/mafken/en/frying-oil/avena-veg-oil-5l/p/40155",
+  "E2": "https://www.carrefour.ke/food-cupboard/cooking-ingredients/herbs-spices-seasoning/salt/kensalt-500g/p/37491",
+  "E5": "https://www.carrefour.ke/mafken/en/spices/royco-pilau-masala-spice-100g/p/210961",
+  "F1": "https://www.carrefour.ke/mafken/en/uht-milk-full-fat/carrefour-uht-whole-milk-500ml/p/247170",
+  "G3": "https://www.carrefour.ke/mafken/en/cling-film/crf-cling-film-45cmx30m/p/239125",
+  "H1": "https://www.carrefour.ke/mafken/en/soya-sauce/chain-kwo-dark-soy-sauce-592ml/p/10967",
+  "H2": "https://www.carrefour.ke/mafken/en/baking-soda-yeast/clovers-bi-carbonate-pkt-100g/p/36975"
+});
+const RECEIPT_REFERENCE_ONLY=new Set(["E3","F3","G1"]);

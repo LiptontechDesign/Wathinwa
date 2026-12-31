@@ -83,3 +83,7 @@ body:has(dialog[open]){overflow:hidden}
 html{scroll-padding-top:175px}
 @media(min-width:680px){.filters{grid-template-columns:1.3fr 1fr}.stores{grid-column:1/-1}.stores #kenol{flex:1}}
 @media(max-height:520px){.filters{position:static}}
+.receipt-summary{display:grid;gap:3px;padding:10px 13px;margin:5px 0 10px;background:#e8f3ea;border-radius:11px;color:#285d41;font-size:.78rem;line-height:1.4}
+.receipt-summary strong{font-size:.82rem}
+.receipt-detail{color:#276b4c;font-size:.72rem;line-height:1.4;margin-top:4px;white-space:normal}
+.reference-photo{display:block;color:#65796a;font-size:.69rem;margin-top:3px}

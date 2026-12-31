@@ -250,11 +250,11 @@ const CATEGORIES = [
       {
         "id": "E2",
         "name": "Salt (chumvi)",
-        "quantity": "1 packet of 1 kg",
+        "quantity": "2 packets of 500 g (1 kg)",
         "rate": "50",
         "budget": 50,
-        "units": 1,
-        "unit": "1 kg packet",
+        "units": 2,
+        "unit": "500 g packet",
         "provided": false
       },
       {
@@ -295,12 +295,12 @@ const CATEGORIES = [
     "items": [
       {
         "id": "F1",
-        "name": "Fresh milk (maziwa)",
-        "quantity": "1 carton of 12 packets (500 ml each; 6 L)",
+        "name": "UHT milk (maziwa)",
+        "quantity": "12 packets of 500 ml (6 L)",
         "rate": "720/carton",
         "budget": 720,
-        "units": 1,
-        "unit": "12-packet carton",
+        "units": 12,
+        "unit": "500 ml packet",
         "provided": false
       },
       {
@@ -316,11 +316,11 @@ const CATEGORIES = [
       {
         "id": "F3",
         "name": "Sugar (sukari)",
-        "quantity": "1 packet of 2 kg",
+        "quantity": "2 packets of 1 kg (2 kg)",
         "rate": "320",
         "budget": 320,
-        "units": 1,
-        "unit": "2 kg packet",
+        "units": 2,
+        "unit": "1 kg packet",
         "provided": false
       },
       {
@@ -352,10 +352,10 @@ const CATEGORIES = [
       {
         "id": "G1",
         "name": "Serviettes (paper napkins)",
-        "quantity": "2 packets of 100 sheets each (200 sheets)",
+        "quantity": "4 packets of 100 serviettes (400 sheets)",
         "rate": "105/pack",
         "budget": 210,
-        "units": 2,
+        "units": 4,
         "unit": "100-sheet packet",
         "provided": false
       },
@@ -372,7 +372,7 @@ const CATEGORIES = [
       {
         "id": "G3",
         "name": "Cling film (plastic food wrap)",
-        "quantity": "1 roll (30 cm wide, 30 m long)",
+        "quantity": "1 roll (45 cm wide, 30 m long)",
         "rate": "320",
         "budget": 320,
         "units": 1,
@@ -380,21 +380,11 @@ const CATEGORIES = [
         "provided": false
       },
       {
-        "id": "G4",
-        "name": "Small disposable cups (200 ml)",
-        "quantity": "4 packets of 25 cups each (100 cups)",
-        "rate": "60/pack",
-        "budget": 240,
-        "units": 4,
-        "unit": "25-cup packet",
-        "provided": false
-      },
-      {
         "id": "G5",
-        "name": "Large disposable cups (300 ml)",
-        "quantity": "4 packets of 25 cups each (100 cups)",
-        "rate": "125/pack",
-        "budget": 500,
+        "name": "Disposable cups (300 ml)",
+        "quantity": "4 packets of 25 cups (100 cups)",
+        "rate": "Original allowance for both sizes",
+        "budget": 740,
         "units": 4,
         "unit": "25-cup packet",
         "provided": false
@@ -408,11 +398,11 @@ const CATEGORIES = [
       {
         "id": "H1",
         "name": "Dark soy sauce",
-        "quantity": "1 bottle of 625 ml",
+        "quantity": "1 bottle of 592 ml",
         "rate": "430",
         "budget": 430,
         "units": 1,
-        "unit": "625 ml bottle",
+        "unit": "592 ml bottle",
         "provided": false
       },
       {
@@ -438,3 +428,66 @@ const CATEGORIES = [
     ]
   }
 ];
+
+const KENOL_RECEIPT = {
+  "D4": [
+    350,
+    "2 packets @ KSh 175"
+  ],
+  "E1": [
+    1199,
+    "1 jerrican @ KSh 1,199"
+  ],
+  "E2": [
+    50,
+    "2 packets @ KSh 25"
+  ],
+  "E3": [
+    238,
+    "3 Peptang @ KSh 65 + 1 Clovers @ KSh 43"
+  ],
+  "E4": [
+    390,
+    "1 packet @ KSh 390"
+  ],
+  "E5": [
+    262,
+    "1 packet @ KSh 262"
+  ],
+  "F1": [
+    840,
+    "12 packets @ KSh 70"
+  ],
+  "F2": [
+    120,
+    "1 packet @ KSh 120"
+  ],
+  "F3": [
+    316,
+    "2 packets @ KSh 158"
+  ],
+  "G1": [
+    340,
+    "4 packets @ KSh 85 (net of return)"
+  ],
+  "G2": [
+    819,
+    "1 roll @ KSh 819"
+  ],
+  "G3": [
+    273,
+    "1 roll @ KSh 273"
+  ],
+  "G5": [
+    500,
+    "4 packets @ KSh 125; both cup sizes covered"
+  ],
+  "H1": [
+    390,
+    "1 bottle @ KSh 390"
+  ],
+  "H2": [
+    45,
+    "1 packet @ KSh 45"
+  ]
+};
