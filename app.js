@@ -78,6 +78,9 @@ function rowHTML(item){
   let right;
   if(item.provided){
     right='<div class="provided-tag">Provided</div><div class="provided-money">No cash cost</div>';
+  }else if(rec.done){
+    right='<strong class="paid">'+(paid===null?"Price needed":money(paid))+'</strong>'+
+      '<button type="button" class="edit" data-action="edit" aria-label="Edit price for '+label+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>'+(paid===null?"Add price":"Edit price")+'</button>';
   }else{
     right=(rec.mode==="unit"?'<div class="unit-label">Price per '+esc(item.unit)+'</div>':'<div class="unit-label">Total paid</div>')+
     '<label class="price-input-wrap"><span class="currency">KSh</span><input class="price-input" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" aria-label="'+(rec.mode==="unit"?"Actual price per "+esc(item.unit):"Actual total paid")+' for '+label+'" value="'+esc(rec.value)+'" placeholder="0"></label>'+
@@ -85,12 +88,13 @@ function rowHTML(item){
     '<button type="button" class="price-mode" data-action="mode">'+(rec.mode==="unit"?"Use total price":"Use unit price")+'</button>';
   }
   return '<article class="item'+(checked?" done":"")+(item.provided?" provided":"")+'" data-item="'+item.id+'"><div class="row">'+
-    '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"not bought":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
+    '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"as pending. Hold for 1.5 seconds or press Enter to confirm":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
     '<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="photos/'+item.id+'.webp" alt=""></button>'+
     '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p><p class="qty">'+esc(item.quantity)+'</p><div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
     '<div class="price-box">'+right+'</div></div></article>';
 }
 function render(){
+  stopHold();
   const displayed=CATEGORIES.map(cat=>({...cat,items:cat.items.filter(match)})).filter(c=>c.items.length);
   byId("list").innerHTML=displayed.map(cat=>{
     const full=CATEGORIES.find(c=>c.id===cat.id);
@@ -143,11 +147,17 @@ byId("list").addEventListener("click",e=>{
   if(!item||item.provided)return;
   const rec={...get(item)};
   if(action.dataset.action==="toggle"){
-    rec.done=!rec.done;state[item.id]=rec;persist();
+    if(rec.done){
+      if(e.detail===0 && action.classList.contains("check")) openGuard("undo",item);
+      else toast("Hold the tick for 1.5 seconds to unmark.");
+      return;
+    }
+    rec.done=true;state[item.id]=rec;persist();
     if(filter==="all"){row.outerHTML=rowHTML(item);refreshSummary()}
     else render();
-    if(rec.done)toast(totalFor(item,rec)===null?"Bought — enter the actual price when ready.":"Item bought and price recorded.");
-    else toast("Item moved back to your shopping list.");
+    toast(totalFor(item,rec)===null?"Bought — enter the actual price when ready.":"Item bought and price recorded.");
+  }else if(action.dataset.action==="edit"){
+    openGuard("edit",item);
   }else if(action.dataset.action==="mode"){
     const next=rec.mode==="total"?"unit":"total";
     const paid=totalFor(item,rec);
@@ -174,11 +184,6 @@ byId("list").addEventListener("change",e=>{
 for(const el of document.querySelectorAll(".tab"))el.addEventListener("click",()=>setFilter(el.dataset.filter));
 byId("search").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
 byId("clear-filter").addEventListener("click",()=>{query="";byId("search").value="";setFilter("all")});
-byId("reset").addEventListener("click",()=>{
-  document.querySelector(".options").open=false;
-  if(!confirm("Clear all ticks and actual prices stored on this device? The shopping list and quantities will remain."))return;
-  state={};persist();render();toast("Shopping progress reset.");
-});
 function csvCell(value){return '"'+String(value??"").replace(/"/g,'""')+'"'}
 byId("export").addEventListener("click",()=>{
   document.querySelector(".options").open=false;
@@ -193,7 +198,134 @@ byId("export").addEventListener("click",()=>{
   const a=document.createElement("a");a.href=url;a.download="Wathinwa_Shopping_Record.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
 window.addEventListener("storage",e=>{
+  if(e.key===BACKUP){syncBackup();return}
   if(e.key!==STORAGE_KEY)return;
+  if(guard.open){guard.close();toast("List updated in another tab. Please try again.")}
   try{state=normalize(JSON.parse(e.newValue||"{}"));render()}catch{}
 });
+
+const list=byId("list"), guard=byId("guard"), BACKUP=STORAGE_KEY+"-backup";
+let hold=null;
+function stopHold(){
+  if(!hold)return;
+  clearTimeout(hold.timer);
+  hold.button.classList.remove("holding");
+  hold=null;
+}
+function unmark(item){
+  state[item.id]={...get(item),done:false};
+  persist();render();
+  toast(totalFor(item)===null?"Moved back to To buy.":"Moved back to To buy. Price kept.");
+}
+list.addEventListener("pointerdown",e=>{
+  stopHold();
+  const button=e.target.closest(".done:not(.provided) .check");
+  if(!button||!e.isPrimary||e.button!==0)return;
+  const item=BY_ID[button.closest("[data-item]").dataset.item];
+  if(!item||!get(item).done)return;
+  button.setPointerCapture(e.pointerId);
+  button.classList.add("holding");
+  const timer=setTimeout(()=>{
+    stopHold();
+    if(!button.isConnected||document.hidden||!get(item).done)return;
+    unmark(item);
+    navigator.vibrate?.(35);
+  },1500);
+  hold={timer,button,id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+list.addEventListener("pointermove",e=>{
+  if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>12)stopHold();
+});
+list.addEventListener("contextmenu",e=>{
+  if(e.target.closest(".done .check"))e.preventDefault();
+});
+for(const type of ["pointerup","pointercancel","lostpointercapture","scroll","pagehide"])
+  window.addEventListener(type,stopHold,true);
+window.addEventListener("blur",stopHold);
+document.addEventListener("visibilitychange",stopHold);
+
+let operation,selected,mode;
+const amount=byId("amount"), word=byId("word"), apply=byId("apply");
+function updateDraft(){
+  const unit=mode==="unit";
+  document.querySelector('label[for="amount"]').textContent=unit?"KSh per "+selected.unit:"Total paid (KSh)";
+  byId("switch-mode").textContent=unit?"Use total price":"Use unit price";
+  const total=totalFor(selected,{mode,value:amount.value});
+  byId("computed").textContent=total===null?"Enter the amount paid.":"Total "+money(total);
+  apply.disabled=total===null;
+}
+amount.oninput=updateDraft;
+byId("switch-mode").onclick=()=>{
+  const paid=totalFor(selected,{mode,value:amount.value});
+  mode=mode==="unit"?"total":"unit";
+  amount.value=paid===null?"":mode==="unit"?Math.round(paid/selected.units*1e8)/1e8:paid;
+  updateDraft();
+};
+function openGuard(kind,item){
+  stopHold();
+  operation=kind;selected=item;
+  const edit=kind==="edit",reset=kind==="reset";
+  byId("editing").hidden=!edit;
+  amount.disabled=!edit;
+  byId("reset-label").hidden=!reset;
+  word.value="";word.disabled=!reset;
+  apply.disabled=reset;
+  apply.classList.toggle("danger",reset);
+  const [title,info,submit]={
+    edit:["Edit price",item?.name+" · "+item?.quantity,"Save price"],
+    undo:["Move back to To buy?",item?.name+" will keep its recorded price.","Unmark"],
+    reset:["Reset shopping progress?","This clears ticks and prices. A copy will replace the previous backup on this device.","Reset list"],
+    restore:["Restore the last reset?","This replaces current progress with the saved copy.","Restore"]
+  }[kind];
+  byId("guard-title").textContent=title;
+  byId("guard-info").textContent=info;
+  apply.textContent=submit;
+  if(edit){
+    const rec=get(item);
+    mode=rec.mode;amount.value=rec.value;updateDraft();
+  }
+  guard.showModal();
+  if(edit){amount.focus();amount.select()}
+  if(reset)word.focus();
+}
+word.oninput=()=>apply.disabled=word.value!=="RESET";
+byId("cancel").onclick=()=>guard.close();
+function backup(){
+  try{return normalize(JSON.parse(localStorage.getItem(BACKUP)||"{}"))}catch{return {}}
+}
+function hasProgress(data){
+  return Object.values(data).some(r=>r.done||r.value!=="");
+}
+function syncBackup(){byId("restore").hidden=!hasProgress(backup())}
+for(const kind of ["restore","reset"])byId(kind).onclick=()=>{
+  document.querySelector(".options").open=false;
+  if(kind==="reset"&&!hasProgress(state))return toast("The list is already clear.");
+  openGuard(kind);
+};
+byId("guard-form").onsubmit=e=>{
+  e.preventDefault();
+  if(apply.disabled)return;
+  if(operation==="edit"){
+    if(!validAmount(amount.value))return;
+    state[selected.id]={done:true,value:amount.value,mode};
+    persist();render();toast(storageOK?"Price saved.":"Price changed in this tab only.");
+  }else if(operation==="undo"){
+    unmark(selected);
+  }else{
+    const reset=operation==="reset";
+    if(reset&&word.value!=="RESET")return;
+    const next=reset?{}:backup();
+    guard.close();
+    if(!reset&&!hasProgress(next))return toast("No backup available.");
+    try{
+      if(hasProgress(state))localStorage.setItem(BACKUP,JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+    }catch{return toast("Storage unavailable. Your current list is unchanged.")}
+    state=next;storageOK=true;
+    query="";byId("search").value="";setFilter("all");syncBackup();
+    toast(reset?"List reset. Restore from the menu.":"Progress restored.");
+  }
+  guard.close();
+};
+syncBackup();
 render();

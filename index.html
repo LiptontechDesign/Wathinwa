@@ -12,7 +12,7 @@
 <body>
   <main class="app">
     <header class="hero">
-      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
+      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
         <div class="overview-top">
           <div><p class="eyebrow">Actual spent</p><div class="amount" id="spent">KSh 0</div></div>
@@ -37,6 +37,21 @@
   </main>
   <div class="bottom-bar"><div><span>Actual spent</span><strong id="bottom-spent">KSh 0</strong></div><div class="bottom-right"><span id="bottom-count">0 / 38 bought</span><span class="saved-text" id="bottom-save">Saved on device</span></div></div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="guard" aria-labelledby="guard-title">
+    <form id="guard-form">
+      <h2 id="guard-title"></h2><p id="guard-info"></p>
+      <div id="editing">
+        <label for="amount">Price in KSh</label>
+        <input type="number" min="0" step="any" inputmode="decimal" id="amount" autocomplete="off">
+        <button type="button" id="switch-mode"></button>
+        <p id="computed"></p>
+      </div>
+      <label id="reset-label">Type RESET to confirm
+        <input id="word" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <div class="actions"><button type="button" id="cancel" autofocus>Cancel</button><button id="apply" type="submit"></button></div>
+    </form>
+  </dialog>
   <dialog id="preview" aria-labelledby="photo-title">
     <form method="dialog"><button aria-label="Close photo" autofocus>×</button></form>
     <img id="photo-large" alt="" width="256" height="256">
