@@ -7,12 +7,12 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261231-2">
+  <link rel="stylesheet" href="style.css?v=20261231-3">
 </head>
 <body>
   <main class="app">
     <header class="hero">
-      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
+      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="removed-items">Removed items</button><button id="export">Export shopping record (CSV)</button><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
         <div class="overview-top">
           <div><p class="eyebrow">Overall spent</p><div class="amount" id="spent">KSh 6,132</div></div>
@@ -35,10 +35,11 @@
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Find an item…" aria-label="Find an item" autocomplete="off"></div>
     </section>
     <div id="receipt-summary" class="receipt-summary" hidden><strong>31 Dec · Carrefour receipt</strong><span>Family purchases KSh 6,132 · KSh 308 below budget for bought items. Unlisted purchases excluded.</span></div>
+    <div class="list-tools"><button type="button" id="add-item"><span aria-hidden="true">＋</span> Add item</button></div>
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>31 Dec receipt update · v2</small></footer>
+    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v3</small></footer>
   </main>
   <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
@@ -62,6 +63,23 @@
       <div class="actions"><button type="button" id="cancel" autofocus>Cancel</button><button id="apply" type="submit"></button></div>
     </form>
   </dialog>
+  <dialog id="add-dialog" class="manage-dialog" aria-labelledby="add-title">
+    <form id="add-form">
+      <h2 id="add-title">Add shopping item</h2>
+      <label for="new-name">Product name</label><input required id="new-name" maxlength="100" placeholder="e.g. Bread" autocomplete="off">
+      <div class="form-pair"><div><label for="new-units">Quantity</label><input required id="new-units" type="number" min="0.01" max="100000" step="any" inputmode="decimal" value="1"></div><div><label for="new-unit">Unit</label><input required id="new-unit" maxlength="40" placeholder="e.g. loaves"></div></div>
+      <div class="form-pair"><div><label for="new-budget">Estimated total (KSh)</label><input id="new-budget" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div><div><label for="new-actual">Actual total (KSh)</label><input id="new-actual" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div></div>
+      <label class="form-check"><input type="checkbox" id="new-bought"> Already bought</label>
+      <label class="form-check"><input type="checkbox" id="new-kenol"> Add to Carrefour Kenol</label>
+      <div class="actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit">Add item</button></div>
+    </form>
+  </dialog>
+  <dialog id="archive-dialog" class="manage-dialog" aria-labelledby="archive-title">
+    <h2 id="archive-title">Removed items</h2>
+    <p>Restore an item to bring back its price and shopping status.</p>
+    <div id="archive-list"></div>
+    <form method="dialog" class="actions"><button class="primary">Done</button></form>
+  </dialog>
   <dialog id="preview" aria-labelledby="photo-title">
     <form method="dialog"><button aria-label="Close photo" autofocus>×</button></form>
     <img id="photo-large" alt="" width="256" height="256">
@@ -69,7 +87,7 @@
     <p id="photo-qty"></p>
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
-  <script src="sources.js?v=20261231-2"></script>
-  <script src="data.js?v=20261231-2"></script><script src="app.js?v=20261231-2"></script>
+  <script src="sources.js?v=20261231-3"></script>
+  <script src="data.js?v=20261231-3"></script><script src="app.js?v=20261231-3"></script>
 </body>
 </html>
