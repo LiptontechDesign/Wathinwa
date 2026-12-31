@@ -7,12 +7,13 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261231-9">
+  <link rel="stylesheet" href="style.css?v=20261231-10">
 </head>
 <body>
-  <main class="app">
+  <div id="cloud-loading" class="cloud-loading"><div><strong>Wathinwa shopping</strong><p id="cloud-loading-message">Connecting to the shared list…</p><button class="secondary" onclick="cloudStore.refresh()">Retry connection</button></div></div>
+  <main class="app" inert>
     <header class="hero">
-      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="removed-items">Removed items</button><button id="export">Export shopping record (CSV)</button><button id="export-transfer">Export complete record (JSON)</button><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
+      <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="removed-items">Removed items</button><button id="export">Export shopping record (CSV)</button><button id="export-transfer">Export complete record (JSON)</button><button id="import-transfer">Import previous record (JSON)</button><input id="import-file" type="file" accept=".json,application/json" hidden><button id="receipt-restore">Restore Carrefour receipt</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
         <div class="funds-heading">
           <div><p class="eyebrow">Total contributions received</p><div class="amount" id="contributed">KSh 50,000</div></div>
@@ -26,6 +27,8 @@
         <div class="overview-meta"><span id="collection-target">Contribution target: KSh 70,000</span><span id="unpriced-count" hidden></span></div>
       </section>
     </header>
+    <div id="sync-top" class="sync-banner" role="status" aria-live="polite">Connecting to Supabase…</div>
+    <section id="migration" class="migration-banner" hidden><strong>Earlier shopping record found on this phone</strong><p>The shared list is now in Supabase. If this phone contains the most recent purchases, import its record. Otherwise, keep the current shared record.</p><div><button class="primary" id="import-legacy">Import this phone’s record</button><button class="secondary" id="export-legacy">Download old record</button><button class="secondary" id="dismiss-legacy">Keep shared record</button></div></section>
     <section class="filters" aria-label="Shopping list filters">
       <div class="stores" role="group" aria-label="Shopping location">
         <button id="full" aria-pressed="true">Full list</button>
@@ -44,7 +47,7 @@
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v9</small></footer>
+    <footer><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v10</small></footer>
   </main>
   <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
@@ -128,7 +131,7 @@
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
   <div id="receipt-print" aria-hidden="true"></div>
-  <script src="sources.js?v=20261231-9"></script>
-  <script src="data.js?v=20261231-9"></script><script src="app.js?v=20261231-9"></script>
+  <script src="sources.js?v=20261231-10"></script>
+  <script src="data.js?v=20261231-10"></script><script src="cloud.js?v=20261231-10"></script><script src="app.js?v=20261231-10"></script>
 </body>
 </html>
