@@ -191,10 +191,8 @@ html{scroll-padding-top:175px}
 @media(max-width:390px){.cat-price{gap:5px;flex-direction:column;align-items:flex-end}}
 .item.done .name,.item.done .qty{text-decoration:line-through}
 
-/* Shared cloud status and one-time migration. */
+/* Shared cloud status. */
 .cloud-loading{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
 .cloud-loading>div{max-width:320px}.cloud-loading strong{font-size:1.6rem}.cloud-loading p{font-size:.9rem;color:var(--muted)}
 .sync-banner{color:#20583f;background:#e7f3e9;border:1px solid #c9e2cc;font-size:.78rem;font-weight:650;padding:8px 12px;border-radius:9px;margin:10px 0 3px}
 .sync-banner.warn{color:#865719;background:#fff6de;border-color:#ead6a6}
-.migration-banner{padding:14px;margin:10px 0;background:#fff8e8;border:1px solid #e6cea0;border-radius:12px}
-.migration-banner p{font-size:.83rem;line-height:1.5;margin:8px 0}.migration-banner div{display:flex;flex-wrap:wrap;gap:6px}.migration-banner button{font-size:.76rem;padding:10px 12px;border-radius:9px}
