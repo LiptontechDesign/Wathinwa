@@ -164,3 +164,6 @@ html{scroll-padding-top:175px}
  #receipt-print:empty{display:none!important}
  .report-table tr,.receipt-grand-total,.report-totals{break-inside:avoid;page-break-inside:avoid}
 }
+
+.summary-sheet .report-totals>div:last-child{font-weight:750}
+.summary-sheet .report-totals>div:last-child strong{font-size:1.12em}

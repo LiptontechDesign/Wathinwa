@@ -496,26 +496,22 @@ function reportName(item){
   if(item.id.startsWith("X-")||item.id==="G5")return displayName(item);
   return displayName(item).split(" (")[0];
 }
+const TOTAL_CONTRIBUTED=50000;
 function spendingReport(){
-  const s=stats(), remaining=round(CASH_BUDGET-s.spent);
+  const s=stats(), remaining=round(TOTAL_CONTRIBUTED-s.spent);
   const rows=BUYABLE.filter(i=>get(i).done).map(i=>({id:i.id,name:reportName(i),qty:REPORT_QTY[i.id]||pack(i),paid:totalFor(i)}));
-  const provided=ITEMS.filter(i=>i.provided&&!removedIds.has(i.id)).map(i=>reportName(i));
   const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
-  return {rows,provided,budget:CASH_BUDGET,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date,
-    pct:BUYABLE.length?Math.round(s.bought*100/BUYABLE.length):100,
-    note:"Family shopping record. Pending and removed items are excluded from total paid."
-  };
+  return {rows,collected:TOTAL_CONTRIBUTED,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date};
 }
-const reportBalanceLabel=r=>r.balance<0?"Over cash budget":"Cash remaining";
+const reportBalanceLabel=r=>r.balance<0?"Shortfall":"Balance remaining";
 const reportBalance=r=>money(Math.abs(r.balance));
 const reportBought=r=>r.bought+" of "+(r.bought+r.pending)+" items bought";
 const reportPending=r=>r.pending+" to buy";
-const reportMissing=r=>r.unpriced?r.unpriced+" bought "+(r.unpriced===1?"item has":"items have")+" no price recorded; actual spending may be higher.":"";
-const reportProvided=r=>r.provided.length?"Provided: "+r.provided.join(", ")+" · No cash cost.":"";
+const reportMissing=r=>r.unpriced?r.unpriced+" purchased "+(r.unpriced===1?"item is":"items are")+" missing a price.":"";
 const reportAmount=row=>row.paid===null?"Not entered":currency.format(row.paid);
 function renderSpendingReport(r=spendingReport()){
   byId("report-date").textContent="As at "+r.date+" EAT";
-  byId("report-budget").textContent=money(r.budget);
+  byId("report-budget").textContent=money(r.collected);
   byId("report-balance-label").textContent=reportBalanceLabel(r);
   byId("report-balance").textContent=reportBalance(r);
   byId("report-balance").classList.toggle("over",r.balance<0);
@@ -523,8 +519,6 @@ function renderSpendingReport(r=spendingReport()){
   byId("report-pending").textContent=reportPending(r);
   byId("report-rows").innerHTML=r.rows.length?r.rows.map(row=>'<tr><td>'+esc(row.name)+'</td><td>'+esc(row.qty)+'</td><td'+(row.paid===null?' class="unpriced"':'')+'>'+esc(reportAmount(row))+'</td></tr>').join(""):'<tr><td colspan="3">No purchased items recorded yet.</td></tr>';
   byId("report-total").textContent=money(r.spent);
-  byId("report-provided").hidden=!r.provided.length;
-  byId("report-provided").textContent=reportProvided(r);
   byId("report-warning").hidden=!r.unpriced;
   byId("report-warning").textContent=reportMissing(r);
 }
@@ -586,12 +580,10 @@ function reportImage(r){
     const name=wrap(row.name,238,19,600),qty=wrap(row.qty,144,18),amount=wrap(reportAmount(row),110,18,650);
     return {name,qty,amount,h:Math.max(name.length,qty.length,amount.length)*23+9};
   });
-  const provided=reportProvided(r),warning=reportMissing(r);
-  const providedLines=provided?wrap(provided,W-pad*2,18):[];
+  const warning=reportMissing(r);
   const warningLines=warning?wrap(warning,W-pad*2,18,650):[];
-  const noteLines=wrap(r.note,W-pad*2,16);
   const H=225+Math.max(40,rows.reduce((n,row)=>n+row.h,0))+165+
-    (providedLines.length?providedLines.length*22+8:0)+(warningLines.length?warningLines.length*22+8:0)+noteLines.length*20+42;
+    (warningLines.length?warningLines.length*22+8:0)+16;
   const scale=Math.min(2.4,7800/H,1400/W);
   canvas.width=Math.ceil(W*scale);canvas.height=Math.ceil(H*scale);
   ctx.scale(scale,scale);ctx.textBaseline="top";
@@ -624,18 +616,16 @@ function reportImage(r){
   dash(y+3);txt("TOTAL PAID",pad,y+15,23,800,ink);
   txt(money(r.spent),right,y+10,31,850,ink,"right",W/2);
   y+=53;dash(y);
-  txt("Original cash budget",pad,y+12,18,500,ink);
-  txt(money(r.budget),right,y+12,18,700,ink,"right",W/2);
+  txt("Total contributed",pad,y+12,18,600,ink);
+  txt(money(r.collected),right,y+12,18,700,ink,"right",W/2);
   txt(reportBalanceLabel(r),pad,y+40,18,500,ink);
   txt(reportBalance(r),right,y+40,18,700,ink,"right",W/2);
   y+=70;dash(y);
   txt(reportBought(r),pad,y+10,17,650,ink);
   txt(reportPending(r),right,y+10,17,500,muted,"right");
   y+=39;
-  if(providedLines.length){lineText(providedLines,pad,y,18,500,ink,"left",22);y+=providedLines.length*22+8;}
   if(warningLines.length){lineText(warningLines,pad,y,18,650,ink,"left",22);y+=warningLines.length*22+8;}
   dash(y+3);
-  lineText(noteLines,W/2,y+13,16,500,muted,"center",20);
   return canvas;
 }
 byId("save-summary").onclick=()=>{
