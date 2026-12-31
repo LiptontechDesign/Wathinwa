@@ -28,7 +28,14 @@ function normalize(raw){
 let storageOK=true;
 let state={};
 try{state=normalize(JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"))}catch(e){storageOK=false}
-let filter="all", query="";
+let filter="all", query="", kenol=false;
+const STORE_ITEMS=BUYABLE.filter(i=>KENOL[i.id]);
+const inScope=i=>!kenol||Boolean(KENOL[i.id]);
+const localPhoto=i=>"photos/"+i.id+".webp";
+const photo=i=>CATALOG_PHOTOS[i.id]||localPhoto(i);
+const displayName=i=>i.id==="F5"?"Drinking water (maji)":i.name;
+const pack=i=>i.id==="H2"?"1 jar of 100 g":i.quantity;
+
 const get=item=>state[item.id]||{done:false,mode:"total",value:""};
 const totalFor=(item,record=get(item))=>validAmount(record.value)?round(Number(record.value)*(record.mode==="unit"?item.units:1)):null;
 const done=item=>item.provided||get(item).done;
@@ -60,21 +67,30 @@ function refreshSummary(){
   document.querySelector(".progress-track").setAttribute("aria-valuenow",String(s.bought));
   byId("unpriced-count").hidden=s.unpriced===0;
   byId("unpriced-count").textContent=s.unpriced+" bought without a price";
-  byId("pending-count").textContent=BUYABLE.length-s.bought;
-  byId("done-count").textContent=s.bought;
-  byId("bottom-spent").textContent=money(s.spent);
-  byId("bottom-count").textContent=s.bought+" / "+BUYABLE.length+" bought";
+  const picked=STORE_ITEMS.filter(i=>get(i).done);
+  const count=kenol?picked.length:s.bought;
+  const size=kenol?STORE_ITEMS.length:BUYABLE.length;
+  byId("left").textContent=(STORE_ITEMS.length-picked.length)+" left";
+  byId("all-count").textContent=kenol?size:ITEMS.length;
+  byId("pending-count").textContent=size-count;
+  byId("done-count").textContent=count;
+  byId("scope").textContent=kenol?"Carrefour Kenol":"Shopping list";
+  byId("subtotal-label").textContent=kenol?"Carrefour spent":"Overall spent";
+  byId("bottom-spent").textContent=money(kenol?picked.reduce((n,i)=>n+(totalFor(i)??0),0):s.spent);
+  byId("bottom-count").textContent=count+" / "+size+" bought";
 }
 const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
 function match(item){
+  if(!inScope(item))return false;
   if(filter==="pending"&&done(item))return false;
   if(filter==="done"&&(item.provided||!get(item).done))return false;
-  return !query||(item.name+" "+item.quantity).toLowerCase().includes(query);
+  return !query||(item.name+" "+displayName(item)+" "+pack(item)+" "+(KENOL[item.id]||"")).toLowerCase().includes(query);
 }
 function rowHTML(item){
   const rec=get(item), paid=totalFor(item,rec), checked=done(item);
   const status=item.provided?"":rec.done&&paid===null?" · Price needed":!rec.done&&paid!==null?" · Price entered":"";
-  const label=esc(item.name);
+  const label=esc(displayName(item));
+  const maker=kenol?'<span class="maker">'+esc(KENOL[item.id])+'</span>':"";
   let right;
   if(item.provided){
     right='<div class="provided-tag">Provided</div><div class="provided-money">No cash cost</div>';
@@ -89,8 +105,8 @@ function rowHTML(item){
   }
   return '<article class="item'+(checked?" done":"")+(item.provided?" provided":"")+'" data-item="'+item.id+'"><div class="row">'+
     '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"as pending. Hold for 1.5 seconds or press Enter to confirm":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
-    '<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="photos/'+item.id+'.webp" alt=""></button>'+
-    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p><p class="qty">'+esc(item.quantity)+'</p><div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
+    '<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="'+esc(photo(item))+'" alt=""></button>'+
+    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p><div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
     '<div class="price-box">'+right+'</div></div></article>';
 }
 function render(){
@@ -98,12 +114,12 @@ function render(){
   const displayed=CATEGORIES.map(cat=>({...cat,items:cat.items.filter(match)})).filter(c=>c.items.length);
   byId("list").innerHTML=displayed.map(cat=>{
     const full=CATEGORIES.find(c=>c.id===cat.id);
-    const budget=full.items.filter(i=>!i.provided).reduce((a,i)=>a+i.budget,0);
+    const budget=full.items.filter(i=>!i.provided&&inScope(i)).reduce((a,i)=>a+i.budget,0);
     return '<section class="category" data-category="'+cat.id+'"><div class="category-head"><h2>'+esc(cat.name)+'</h2><div class="cat-price">'+money(budget)+'<small>Cash estimate</small></div></div>'+cat.items.map(rowHTML).join("")+'</section>';
   }).join("");
   byId("empty").hidden=displayed.length>0;
   if(!displayed.length){
-    const heading=query?"No matching items":filter==="pending"?"All shopping complete!":filter==="done"?"Nothing bought yet":"Nothing to show";
+    const heading=query?"No matching items":filter==="pending"?(kenol?"Carrefour shopping complete!":"All shopping complete!"):filter==="done"?"Nothing bought yet":"Nothing to show";
     byId("empty-title").textContent=heading;
     byId("empty-text").textContent=query?"Try another product or local name.":filter==="pending"?"Every item has been checked off.":filter==="done"?"Tap a checkbox to mark an item as bought.":"";
   }
@@ -137,9 +153,11 @@ byId("list").addEventListener("click",e=>{
   if(!action)return;
   const row=action.closest("[data-item]"), item=BY_ID[row.dataset.item];
   if(item && action.dataset.action==="photo"){
-    byId("photo-large").src="photos/"+item.id+".webp";
-    byId("photo-title").textContent=item.name;
-    byId("photo-qty").textContent=item.quantity+(item.provided?" · Already provided":"");
+    byId("photo-large").onerror=function(){this.onerror=null;this.src=localPhoto(item)};
+    byId("photo-large").src=photo(item);
+    byId("credit").textContent=KENOL[item.id]?"View on Carrefour Kenya ↗":"Photo source ↗";
+    byId("photo-title").textContent=(KENOL[item.id]?KENOL[item.id]+" · ":"")+displayName(item);
+    byId("photo-qty").textContent=pack(item)+(item.provided?" · Already provided":"");
     byId("credit").href=PHOTO_SOURCES[item.id];
     byId("preview").showModal();
     return;
@@ -190,7 +208,7 @@ byId("export").addEventListener("click",()=>{
   const rows=[["Category","Item","Fixed quantity","Original budget (KSh)","Estimated cash cost (KSh)","Status","Actual price input mode","Actual price input (KSh)","Actual total paid (KSh)"]];
   for(const cat of CATEGORIES)for(const item of cat.items){
     const rec=get(item),paid=totalFor(item,rec);
-    rows.push([cat.name,item.name,item.quantity,item.budget,item.provided?0:item.budget,item.provided?"Provided":rec.done?"Bought":"To buy",item.provided?"":rec.mode,item.provided?"":rec.value,item.provided?0:rec.done?paid??"":""]);
+    rows.push([cat.name,displayName(item),pack(item),item.budget,item.provided?0:item.budget,item.provided?"Provided":rec.done?"Bought":"To buy",item.provided?"":rec.mode,item.provided?"":rec.value,item.provided?0:rec.done?paid??"":""]);
   }
   const s=stats();rows.push(["","","","44660",CASH_BUDGET,"TOTAL","","",s.spent]);
   const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
@@ -206,6 +224,26 @@ window.addEventListener("storage",e=>{
 
 const list=byId("list"), guard=byId("guard"), BACKUP=STORAGE_KEY+"-backup";
 const panel=byId("hold-panel");
+list.addEventListener("error",e=>{
+  const img=e.target;
+  if(img.tagName!=="IMG"||img.dataset.fallback)return;
+  const item=BY_ID[img.closest("[data-item]").dataset.item];
+  if(item&&CATALOG_PHOTOS[item.id]){
+    img.dataset.fallback="true";img.src=localPhoto(item);
+  }
+},true);
+function chooseStore(next){
+  if(next===kenol)return;
+  kenol=next;
+  byId("full").setAttribute("aria-pressed",String(!next));
+  byId("kenol").setAttribute("aria-pressed",String(next));
+  query="";byId("search").value="";
+  setFilter("all");
+  const filters=document.querySelector(".filters");
+  if(filters.getBoundingClientRect().top<=1)filters.scrollIntoView({block:"start"});
+}
+byId("full").onclick=()=>chooseStore(false);
+byId("kenol").onclick=()=>chooseStore(true);
 let hold=null, blockClick=false;
 list.addEventListener("click",e=>{
   if(blockClick && e.detail>0){
@@ -239,7 +277,7 @@ list.addEventListener("pointerdown",e=>{
     blockClick=true;
     row.classList.add("holding");
     byId("toast").classList.remove("show");
-    byId("hold-title").textContent=item.name;
+    byId("hold-title").textContent=displayName(item);
     panel.classList.toggle("below",e.clientY<Math.min(190,window.innerHeight/2));
     panel.hidden=false;
   },180);
@@ -290,7 +328,7 @@ function openGuard(kind,item){
   apply.disabled=reset;
   apply.classList.toggle("danger",reset);
   const [title,info,submit]={
-    edit:["Edit price",item?.name+" · "+item?.quantity,"Save price"],
+    edit:["Edit price",item?displayName(item)+" · "+pack(item):"","Save price"],
     undo:["Move back to To buy?",item?.name+" will keep its recorded price.","Unmark"],
     reset:["Reset shopping progress?","This clears ticks and prices. A copy will replace the previous backup on this device.","Reset list"],
     restore:["Restore the last reset?","This replaces current progress with the saved copy.","Restore"]

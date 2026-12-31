@@ -70,3 +70,16 @@ body:has(dialog[open]){overflow:hidden}
 #apply.danger{background:var(--danger)}
 #apply:disabled{opacity:.45;cursor:default}
 #guard #computed{margin:0;font-weight:700}
+
+.filters{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.stores{display:flex;gap:4px;background:#e3ece6;border-radius:13px;padding:4px}
+.stores button{border:0;background:transparent;border-radius:10px;font-size:.88rem;font-weight:700;color:var(--green-dark);min-height:42px;flex:1;padding:4px}
+.stores #kenol{flex:1.65}
+.stores button[aria-pressed=true]{background:var(--green-dark);color:white}
+#left{display:inline-block;margin-left:3px;background:#ffffff99;border-radius:6px;font-size:.74rem;padding:2px 5px}
+#kenol[aria-pressed=true] #left{background:#d3f2dc;color:#164437}
+.filters .search{margin:0}
+.maker{display:block;font-size:.78rem;font-weight:700;color:#23694b;margin:0 0 4px}
+html{scroll-padding-top:175px}
+@media(min-width:680px){.filters{grid-template-columns:1.3fr 1fr}.stores{grid-column:1/-1}.stores #kenol{flex:1}}
+@media(max-height:520px){.filters{position:static}}

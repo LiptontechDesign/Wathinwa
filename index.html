@@ -15,7 +15,7 @@
       <div class="heading-row"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/><path d="m9 14 2 2 4-4"/></svg></div><div><h1>Wathinwa shopping</h1><p class="event">31 Dec – 1 Jan · Nyeri · 50 guests</p></div><details class="options"><summary aria-label="Shopping list options" title="Options">•••</summary><div class="option-menu"><button id="export">Export shopping record (CSV)</button><button id="restore" hidden>Restore last reset</button><button id="reset" class="danger">Reset shopping progress</button></div></details></div>
       <section class="overview" aria-label="Shopping totals">
         <div class="overview-top">
-          <div><p class="eyebrow">Actual spent</p><div class="amount" id="spent">KSh 0</div></div>
+          <div><p class="eyebrow">Overall spent</p><div class="amount" id="spent">KSh 0</div></div>
           <div class="balance"><p class="eyebrow" id="balance-label">Cash remaining</p><div class="balance-amt" id="remaining">KSh 26,660</div></div>
         </div>
         <div class="progress-info"><span id="progress-label">0 of 38 items bought</span><span id="pct">0%</span></div><div class="progress-track" role="progressbar" aria-label="Items bought" aria-valuemin="0" aria-valuemax="38" aria-valuenow="0"><div id="progress-fill"></div></div>
@@ -23,6 +23,10 @@
       </section>
     </header>
     <section class="filters" aria-label="Shopping list filters">
+      <div class="stores" role="group" aria-label="Shopping location">
+        <button id="full" aria-pressed="true">Full list</button>
+        <button id="kenol" aria-pressed="false">Carrefour Kenol <span id="left"></span></button>
+      </div>
       <div class="tabs" role="group" aria-label="Show items">
         <button class="tab active" data-filter="all" aria-pressed="true">All <span id="all-count">39</span></button>
         <button class="tab" data-filter="pending" aria-pressed="false">To buy <span id="pending-count">38</span></button>
@@ -30,12 +34,12 @@
       </div>
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Find an item…" aria-label="Find an item" autocomplete="off"></div>
     </section>
-    <p class="list-label"><span>Shopping list</span><span>Actual price (KSh)</span></p>
+    <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
     <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Your progress is saved on this device.</span></footer>
   </main>
-  <div class="bottom-bar"><div><span>Actual spent</span><strong id="bottom-spent">KSh 0</strong></div><div class="bottom-right"><span id="bottom-count">0 / 38 bought</span><span class="saved-text" id="bottom-save">Saved on device</span></div></div>
+  <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 0</strong></div><div class="bottom-right"><span id="bottom-count">0 / 38 bought</span><span class="saved-text" id="bottom-save">Saved on device</span></div></div>
   <div id="hold-panel" hidden role="status">
     <strong id="hold-title"></strong>
     <div class="hold-track"><div></div></div>
