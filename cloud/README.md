@@ -12,3 +12,11 @@ The live app remains on its existing device-local storage until Supabase allows 
 6. Publish only after end-to-end testing. Existing Vercel domain and current local data remain intact.
 
 Run the mock transport test with `node sync.test.mjs`. It exercises two devices, offline outbox persistence and same-item conflict protection. It does not prove a live database is connected.
+
+## Current full-record cloud preparation
+
+The release of the live app includes an **Export complete record (JSON)** option under its options menu. This captures the current shopping data, contribution total, custom items, archived IDs, price modes and receipt migration version. Retain the authoritative phone's record before cloud activation. Do not remove device data until the exact imported server record is verified.
+
+The newer full-record design is in `full-state.sql` and `full-sync.mjs`. It uses a single membership-protected, revisioned JSON snapshot with Realtime and no browser storage. Apply `full-state.sql` after the dedicated household/membership schema, seed only after selecting the authoritative device record, and integrate the adapter into the live UI only once the project is active and an authenticated two-device test succeeds. Disable mutations on failed cloud writes and display conflicts rather than overwriting an unseen update. The cloud adapter does not save any data locally. Auth and actual cloud integration remain blocked until the project can be provisioned.
+
+Run `node full-sync.test.mjs` for a simulated multi-device test of all data fields. This is not an end-to-end Supabase test.
