@@ -126,6 +126,7 @@ function refreshSummary(){
   byId("subtotal-label").textContent=kenol?"Carrefour spent":"Overall spent";
   byId("bottom-spent").textContent=money(kenol?picked.reduce((n,i)=>n+(totalFor(i)??0),0):s.spent);
   byId("bottom-count").textContent=count+" / "+size+" bought";
+  if(byId("summary-dialog").open)renderSpendingReport();
 }
 const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
 function match(item){
@@ -483,3 +484,141 @@ byId("add-form").onsubmit=e=>{
 };
 syncBackup();
 render();
+
+// A read-only report across every shopping location, regardless of active filters.
+const REPORT_QTY={
+  A2:"1 goat", B3:"1½ buckets", B6:"3 pieces (~3 kg)", B7:"8 bunches", B8:"5 bunches", B9:"5 bunches", B10:"4 bulbs", B11:"750 g", B12:"8–12 pieces", B13:"~100 g",
+  C2:"4 pieces",D1:"3 kg",D2:"10–16 cobs",D4:"2 × 2 kg",E1:"5 L",E2:"2 × 500 g",E3:"4 × 70 g",E4:"100 g",E5:"100 g",
+  F1:"12 × 500 ml",F2:"250 g",F3:"2 × 1 kg",F4:"3 × 24 bottles",F5:"5 × 12 bottles",
+  G1:"4 × 100 sheets",G2:"1 roll (30 m)",G3:"1 roll (30 m)",G5:"4 × 25 cups",H1:"592 ml",H2:"100 g",H3:"1 bunch each"
+};
+function reportName(item){
+  if(item.id.startsWith("X-")||item.id==="G5")return displayName(item);
+  return displayName(item).split(" (")[0];
+}
+function spendingReport(){
+  const s=stats(), remaining=round(CASH_BUDGET-s.spent);
+  const rows=BUYABLE.filter(i=>get(i).done).map(i=>({id:i.id,name:reportName(i),qty:REPORT_QTY[i.id]||pack(i),paid:totalFor(i)}));
+  const provided=ITEMS.filter(i=>i.provided&&!removedIds.has(i.id)).map(i=>reportName(i));
+  const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
+  return {rows,provided,budget:CASH_BUDGET,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date,
+    pct:BUYABLE.length?Math.round(s.bought*100/BUYABLE.length):100,
+    note:"Family purchases only. Removed items and personal purchases are excluded. Pending items do not count as spending."
+  };
+}
+const reportBalanceLabel=r=>r.balance<0?"Over cash budget":"Cash remaining";
+const reportBalance=r=>money(Math.abs(r.balance));
+const reportBought=r=>r.bought+" of "+(r.bought+r.pending)+" items bought";
+const reportPending=r=>r.pending+" to buy";
+const reportMissing=r=>r.unpriced?r.unpriced+" bought "+(r.unpriced===1?"item has":"items have")+" no price recorded; actual spending may be higher.":"";
+const reportProvided=r=>r.provided.length?"Provided: "+r.provided.join(", ")+" · No cash cost.":"";
+const reportAmount=row=>row.paid===null?"Not entered":currency.format(row.paid);
+function renderSpendingReport(r=spendingReport()){
+  byId("report-date").textContent="As at "+r.date+" EAT";
+  byId("report-spent").textContent=money(r.spent);
+  byId("report-budget").textContent=money(r.budget);
+  byId("report-balance-label").textContent=reportBalanceLabel(r);
+  byId("report-balance").textContent=reportBalance(r);
+  byId("report-balance").classList.toggle("over",r.balance<0);
+  byId("report-bought").textContent=reportBought(r);
+  byId("report-pending").textContent=reportPending(r);
+  byId("report-fill").style.width=r.pct+"%";
+  byId("report-rows").innerHTML=r.rows.length?r.rows.map(row=>'<tr><td>'+esc(row.name)+'</td><td>'+esc(row.qty)+'</td><td'+(row.paid===null?' class="unpriced"':'')+'>'+esc(reportAmount(row))+'</td></tr>').join(""):'<tr><td colspan="3">No purchased items recorded yet.</td></tr>';
+  byId("report-total").textContent=currency.format(r.spent);
+  byId("report-provided").hidden=!r.provided.length;
+  byId("report-provided").textContent=reportProvided(r);
+  byId("report-warning").hidden=!r.unpriced;
+  byId("report-warning").textContent=reportMissing(r);
+}
+byId("summary-button").onclick=()=>{
+  renderSpendingReport();
+  byId("summary-dialog").showModal();
+  byId("summary-dialog").scrollTop=0;
+};
+byId("summary-close").onclick=()=>byId("summary-dialog").close();
+
+// Export the full report as one high-resolution PNG directly on the device.
+function reportImage(r){
+  const W=840,pad=32,right=W-pad,ink="#173327",muted="#5b6d63",green="#164437",light="#eaf2eb";
+  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+  const family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
+  const font=(size,weight=500)=>weight+" "+size+"px "+family;
+  function wrap(str,maxWidth,size,weight=500){
+    ctx.font=font(size,weight);
+    const lines=[];let line="";
+    for(const word of String(str).split(/\s+/)){
+      if(!word)continue;
+      if(ctx.measureText((line?line+" ":"")+word).width<=maxWidth){line+=(line?" ":"")+word;continue;}
+      if(line){lines.push(line);line="";}
+      if(ctx.measureText(word).width<=maxWidth){line=word;continue;}
+      for(const c of word){if(line&&ctx.measureText(line+c).width>maxWidth){lines.push(line);line="";}line+=c;}
+    }
+    if(line||!lines.length)lines.push(line);
+    return lines;
+  }
+  const rows=r.rows.map(row=>{
+    const name=wrap(row.name,340,21,650),qty=wrap(row.qty,230,20),amount=wrap(reportAmount(row),158,20,650);
+    return {row,name,qty,amount,h:Math.max(name.length,qty.length,amount.length)*27+13};
+  });
+  const provided=reportProvided(r),warning=reportMissing(r);
+  const providedLines=provided?wrap(provided,746,19,600):[];
+  const warningLines=warning?wrap(warning,746,18):[];
+  const noteLines=wrap(r.note,776,17);
+  const H=334+Math.max(40,rows.reduce((n,row)=>n+row.h,0))+49+
+    (providedLines.length?providedLines.length*24+24:0)+(warningLines.length?warningLines.length*23+17:0)+noteLines.length*22+32;
+  // Stay within mobile canvas limits if a user adds an unusually large number of items.
+  const scale=Math.min(1.6,7800/H,1400/W);
+  canvas.width=Math.ceil(W*scale);canvas.height=Math.ceil(H*scale);
+  ctx.scale(scale,scale);ctx.textBaseline="top";
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+  function txt(str,x,y,size,weight=500,color=ink,align="left",maxWidth){
+    ctx.fillStyle=color;ctx.font=font(size,weight);ctx.textAlign=align;
+    if(maxWidth)ctx.fillText(str,x,y,maxWidth);else ctx.fillText(str,x,y);
+  }
+  function lineText(lines,x,y,size,weight,color,align="left",step=27){lines.forEach((l,i)=>txt(l,x,y+i*step,size,weight,color,align))}
+  rect(0,0,W,H,"#fff");rect(0,0,W,8,green);
+  txt("Wathinwa Family Celebration",W/2,28,32,800,green,"center",W-2*pad);
+  txt("Spending summary · 31 Dec 2026 – 1 Jan 2027",W/2,68,19,550,muted,"center");
+  txt("As at "+r.date+" EAT",W/2,94,17,500,muted,"center");
+  let y=131;
+  const boxWidth=(W-pad*2)/3;
+  const metrics=[["Actual spent",money(r.spent)],["Cash budget",money(r.budget)],[reportBalanceLabel(r),reportBalance(r)]];
+  metrics.forEach(([label,value],i)=>{
+    const x=pad+i*boxWidth;rect(x,y,boxWidth,86,i===0?green:light);
+    if(i)rect(x,y,1,86,"#dce8dd");
+    txt(label,x+12,y+12,18,650,i===0?"#cfebda":muted,"left",boxWidth-24);
+    txt(value,x+12,y+39,28,800,i===0?"white":i===2&&r.balance<0?"#a94436":green,"left",boxWidth-24);
+  });
+  y=233;txt(reportBought(r),pad,y,19,700,green);txt(reportPending(r),right,y,19,500,muted,"right");
+  rect(pad,y+27,W-2*pad,7,"#e5ede6");rect(pad,y+27,(W-2*pad)*r.pct/100,7,"#4c996c");
+  txt("Purchased items",pad,280,22,750,green);y=310;
+  rect(pad,y,W-2*pad,28,light);txt("Item",pad+6,y+3,17,700,green);txt("Quantity",pad+358,y+3,17,700,green);txt("Paid (KSh)",right-6,y+3,17,700,green,"right");y+=28;
+  if(!rows.length){txt("No purchased items recorded yet.",pad+6,y+8,20,500,muted);y+=40;}
+  else for(const a of rows){
+    lineText(a.name,pad+6,y+6,21,650,ink);
+    lineText(a.qty,pad+358,y+6,20,500,muted);
+    lineText(a.amount,right-6,y+6,20,650,a.row.paid===null?"#9c6b27":ink,"right");
+    y+=a.h;rect(pad,y-1,W-2*pad,1,"#e7eee8");
+  }
+  rect(pad,y,W-2*pad,42,light);
+  txt("Total recorded spending",pad+6,y+9,21,750,green);
+  txt(currency.format(r.spent),right-6,y+9,22,800,green,"right");y+=49;
+  if(providedLines.length){const h=providedLines.length*24+16;rect(pad,y,W-2*pad,h,"#f0f6f0");rect(pad,y,4,h,"#83b596");lineText(providedLines,pad+12,y+8,19,600,green,"left",24);y+=h+8;}
+  if(warningLines.length){lineText(warningLines,pad,y+4,18,550,"#945f20","left",23);y+=warningLines.length*23+17;}
+  lineText(noteLines,pad,y+8,17,500,muted,"left",22);
+  return canvas;
+}
+byId("save-summary").onclick=()=>{
+  const button=byId("save-summary");
+  button.disabled=true;
+  try{
+    const r=spendingReport();renderSpendingReport(r);
+    reportImage(r).toBlob(blob=>{
+      button.disabled=false;
+      if(!blob){toast("Could not make an image. Please take a screenshot instead.");return;}
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="Wathinwa_Spending_Summary.png";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    },"image/png");
+  }catch(e){button.disabled=false;toast("Could not make an image. Please take a screenshot instead.");}
+};
