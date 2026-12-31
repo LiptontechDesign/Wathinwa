@@ -7,7 +7,7 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261231-11">
+  <link rel="stylesheet" href="style.css?v=20261231-12">
 </head>
 <body>
   <div id="cloud-loading" class="cloud-loading"><div><strong>Wathinwa shopping</strong><p id="cloud-loading-message">Connecting to the shared list…</p><button class="secondary" onclick="cloudStore.refresh()">Retry connection</button></div></div>
@@ -46,7 +46,7 @@
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v11</small></footer>
+    <footer><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v12</small></footer>
   </main>
   <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
@@ -84,11 +84,19 @@
     <form id="add-form">
       <h2 id="add-title">Add shopping item</h2>
       <label for="new-name">Product name</label><input required id="new-name" maxlength="100" placeholder="e.g. Bread" autocomplete="off">
-      <div class="form-pair"><div><label for="new-units">Quantity</label><input required id="new-units" type="number" min="0.01" max="100000" step="any" inputmode="decimal" value="1"></div><div><label for="new-unit">Unit</label><input required id="new-unit" maxlength="40" placeholder="e.g. loaves"></div></div>
-      <div class="form-pair"><div><label for="new-budget">Estimated total (KSh)</label><input id="new-budget" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div><div><label for="new-actual">Actual total (KSh)</label><input id="new-actual" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div></div>
+      <div class="form-pair">
+        <div><label for="new-units">Quantity</label><input required id="new-units" type="number" min="0.01" max="100000" step="any" inputmode="decimal" value="1"></div>
+        <div><label for="new-unit">Unit of measure</label><select id="new-unit" required><option value="piece">Pieces</option><option value="kg">Kilograms (kg)</option><option value="g">Grams (g)</option><option value="L">Litres (L)</option><option value="ml">Millilitres (ml)</option><option value="loaf">Loaves</option><option value="packet">Packets</option><option value="bottle">Bottles</option><option value="carton">Cartons</option><option value="crate">Crates</option><option value="bunch">Bunches</option><option value="bag">Bags</option><option value="box">Boxes</option><option value="jerrican">Jerricans</option><option value="tin">Tins</option><option value="jar">Jars</option><option value="roll">Rolls</option><option value="tray">Trays</option><option value="dozen">Dozen</option><option value="cup">Cups</option><option value="item">Items</option><option value="bucket">Buckets</option><option value="pack">Packs</option><option value="sack">Sacks</option><option value="bundle">Bundles</option><option value="head">Heads</option><option value="bar">Bars</option><option value="tub">Tubs</option><option value="other">Other unit…</option></select></div>
+      </div>
+      <div id="new-other-wrap" hidden><label for="new-other-unit">Specify the unit</label><input id="new-other-unit" maxlength="40" placeholder="e.g. bucket" autocomplete="off"></div>
+      <label for="new-price-mode">How are you entering the price?</label>
+      <select id="new-price-mode"><option value="total">Total price for all quantities</option><option value="unit">Price per unit</option></select>
+      <label id="new-actual-label" for="new-actual">Total price (KSh)</label><input id="new-actual" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter amount (optional)">
+      <div id="new-preview" class="item-draft-preview" role="status" aria-live="polite">1 piece · Enter the actual price when known</div>
+      <label for="new-budget">Estimated total (KSh, optional)</label><input id="new-budget" type="number" min="0" step="any" inputmode="decimal" placeholder="If not purchased yet">
       <label class="form-check"><input type="checkbox" id="new-bought"> Already bought</label>
       <label class="form-check"><input type="checkbox" id="new-kenol"> Add to Carrefour Kenol</label>
-      <div class="actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit">Add item</button></div>
+      <div class="actions"><button type="button" id="cancel-add">Cancel</button><button class="primary" type="submit" id="add-submit">Add item</button></div>
     </form>
   </dialog>
   <dialog id="archive-dialog" class="manage-dialog" aria-labelledby="archive-title">
@@ -130,7 +138,7 @@
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
   <div id="receipt-print" aria-hidden="true"></div>
-  <script src="sources.js?v=20261231-11"></script>
-  <script src="data.js?v=20261231-11"></script><script src="cloud.js?v=20261231-11"></script><script src="app.js?v=20261231-11"></script>
+  <script src="sources.js?v=20261231-12"></script>
+  <script src="data.js?v=20261231-12"></script><script src="cloud.js?v=20261231-12"></script><script src="app.js?v=20261231-12"></script>
 </body>
 </html>
