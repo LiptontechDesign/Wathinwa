@@ -49,6 +49,73 @@ try{
   if(!Object.keys(state).length)state=importReceipt({});
   storageOK=false;
 }
+
+/* Shared shopping state. The private link's token never goes to GitHub or local logs. */
+const SHARE_KEY=STORAGE_KEY+"-shared-token";
+const PENDING_KEY=STORAGE_KEY+"-shared-pending";
+const EMPTY_RECORD={done:false,mode:"total",value:""};
+let shareToken="",pending={},syncing=false,cloudReady=false,cloudError="",syncTimer;
+try{
+  const supplied=new URLSearchParams(location.hash.slice(1)).get("share");
+  if(supplied&&/^[A-Za-z0-9_-]{24,128}$/.test(supplied)){
+    shareToken=supplied;
+    if(localStorage.getItem(SHARE_KEY)!==supplied)localStorage.removeItem(PENDING_KEY);
+    localStorage.setItem(SHARE_KEY,supplied);
+  }else shareToken=localStorage.getItem(SHARE_KEY)||"";
+  if(shareToken)pending=normalize(JSON.parse(localStorage.getItem(PENDING_KEY)||"{}"));
+}catch{}
+let lastSaved=normalize(state);
+const recordFor=(records,id)=>records[id]||EMPTY_RECORD;
+function queueChanges(){
+  for(const item of BUYABLE){
+    const next=recordFor(state,item.id),before=recordFor(lastSaved,item.id);
+    if(JSON.stringify(next)!==JSON.stringify(before))pending[item.id]={...next};
+  }
+  lastSaved=normalize(state);
+  try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));}catch{}
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(syncCloud,350);
+}
+function cacheState(){
+  try{localStorage.setItem(STORAGE_KEY,savedState());storageOK=true;}catch{storageOK=false;}
+}
+function adoptShared(remote){
+  const next={...normalize(remote),...pending};
+  const changed=JSON.stringify(next)!==JSON.stringify(state);
+  state=next;lastSaved=normalize(state);cacheState();
+  if(changed){
+    // Do not interrupt a price field, confirmation dialog or active hold.
+    if(document.activeElement?.matches(".price-input")||guard.open||hold){
+      refreshSummary();deferredRender=true;
+    }else render();
+  }
+}
+let deferredRender=false;
+async function syncCloud(){
+  if(!shareToken||syncing||document.hidden)return;
+  syncing=true;updateStorage();
+  const sent={...pending};
+  try{
+    const headers={"Authorization":"Bearer "+shareToken,"Content-Type":"application/json"};
+    let res;
+    if(Object.keys(sent).length||!cloudReady){
+      res=await fetch("api/shopping",{method:"POST",headers,body:JSON.stringify({seed:normalize(state),changes:sent}),cache:"no-store"});
+    }else res=await fetch("api/shopping",{headers,cache:"no-store"});
+    if(!res.ok)throw new Error(res.status===401?"Invalid family link":"Not connected");
+    const result=await res.json();
+    if(!result.state || typeof result.state!=="object")throw new Error("No shared data");
+    for(const id of Object.keys(sent)){
+      if(JSON.stringify(pending[id])===JSON.stringify(sent[id]))delete pending[id];
+    }
+    try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));}catch{}
+    cloudReady=true;cloudError="";adoptShared(result.state);
+  }catch(e){cloudError=e.message==="Invalid family link"?"Invalid family link":"Offline — changes kept on this phone";}
+  finally{syncing=false;updateStorage();if(Object.keys(pending).length&&!cloudError){clearTimeout(syncTimer);syncTimer=setTimeout(syncCloud,350);}}
+}
+function flushDeferred(){
+  if(deferredRender&&!document.activeElement?.matches(".price-input")&&!guard.open&&!hold){deferredRender=false;render();}
+}
+
 let filter="all", query="", kenol=false;
 const STORE_ITEMS=BUYABLE.filter(i=>KENOL[i.id]);
 const inScope=i=>!kenol||Boolean(KENOL[i.id]);
@@ -68,9 +135,18 @@ function stats(){
 function persist(){
   try{localStorage.setItem(STORAGE_KEY,savedState());storageOK=true}
   catch(e){storageOK=false}
+  if(shareToken)queueChanges();
   updateStorage();
 }
 function updateStorage(){
+  if(shareToken){
+    const pendingCount=Object.keys(pending).length;
+    const label=cloudError||(pendingCount||syncing?"Syncing…":cloudReady?"Shared · up to date":"Connecting…");
+    byId("save-state").textContent=cloudError|| (cloudReady&&!pendingCount&&!syncing?"Shared shopping progress is up to date.":label);
+    byId("bottom-save").textContent=label;
+    for(const id of ["save-state","bottom-save"])byId(id).classList.toggle("warn",!!cloudError);
+    return;
+  }
   byId("save-state").textContent=storageOK?"Your progress is saved on this device.":"Storage is unavailable. Export your shopping record before leaving.";
   byId("bottom-save").textContent=storageOK?"Saved on device":"Not saved";
   byId("save-state").classList.toggle("warn",!storageOK);
@@ -243,7 +319,7 @@ byId("export").addEventListener("click",()=>{
 });
 window.addEventListener("storage",e=>{
   if(e.key===BACKUP){syncBackup();return}
-  if(e.key!==STORAGE_KEY)return;
+  if(e.key!==STORAGE_KEY||shareToken)return;
   if(guard.open){guard.close();toast("List updated in another tab. Please try again.")}
   try{state=importReceipt(JSON.parse(e.newValue||"{}"));render()}catch{}
 });
@@ -404,6 +480,7 @@ byId("guard-form").onsubmit=e=>{
       localStorage.setItem(STORAGE_KEY,JSON.stringify({...next,__receipt:RECEIPT_VERSION}));
     }catch{return toast("Storage unavailable. Your current list is unchanged.")}
     state=next;storageOK=true;
+    if(shareToken)queueChanges();
     query="";byId("search").value="";setFilter("all");syncBackup();
     toast(reset?"List reset. Restore from the menu.":"Progress restored.");
   }
@@ -411,3 +488,12 @@ byId("guard-form").onsubmit=e=>{
 };
 syncBackup();
 render();
+if(shareToken){
+  syncCloud();
+  setInterval(()=>{flushDeferred();syncCloud()},15000);
+  window.addEventListener("focus",syncCloud);
+  window.addEventListener("online",syncCloud);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCloud()});
+  document.addEventListener("focusout",()=>setTimeout(flushDeferred,100));
+  guard.addEventListener("close",()=>setTimeout(flushDeferred,100));
+}
