@@ -1,0 +1,43 @@
+-- Run once after the schema migration. Add verified Auth members separately.
+with family as (insert into public.wathinwa_households(name) values ('Wathinwa Family Celebration') on conflict(name) do update set name=excluded.name returning id)
+insert into public.wathinwa_items(household_id,item_id,bought,mode,value)
+select family.id, seed.item_id, seed.bought, seed.mode, seed.value::numeric from family
+cross join (values
+  ( 'A1', false, 'total', null),
+  ( 'B1', false, 'total', null),
+  ( 'B2', false, 'total', null),
+  ( 'B3', false, 'total', null),
+  ( 'B4', false, 'total', null),
+  ( 'B5', false, 'total', null),
+  ( 'B6', false, 'total', null),
+  ( 'B7', false, 'total', null),
+  ( 'B8', false, 'total', null),
+  ( 'B9', false, 'total', null),
+  ( 'B10', false, 'total', null),
+  ( 'B11', false, 'total', null),
+  ( 'B12', false, 'total', null),
+  ( 'B13', false, 'total', null),
+  ( 'C1', false, 'total', null),
+  ( 'C2', false, 'total', null),
+  ( 'D1', false, 'total', null),
+  ( 'D2', false, 'total', null),
+  ( 'D3', false, 'total', null),
+  ( 'D4', true, 'total', 350),
+  ( 'E1', true, 'total', 1199),
+  ( 'E2', true, 'total', 50),
+  ( 'E3', true, 'total', 238),
+  ( 'E4', true, 'total', 390),
+  ( 'E5', true, 'total', 262),
+  ( 'F1', true, 'total', 840),
+  ( 'F2', true, 'total', 120),
+  ( 'F3', true, 'total', 316),
+  ( 'F4', false, 'total', null),
+  ( 'F5', false, 'total', null),
+  ( 'G1', true, 'total', 340),
+  ( 'G2', true, 'total', 819),
+  ( 'G3', true, 'total', 273),
+  ( 'G5', true, 'total', 500),
+  ( 'H1', true, 'total', 390),
+  ( 'H2', true, 'total', 45),
+  ( 'H3', false, 'total', null)
+) as seed(item_id,bought,mode,value) on conflict(household_id,item_id) do nothing;
