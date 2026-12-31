@@ -223,7 +223,7 @@ const CATEGORIES = [
       },
       {
         "id": "D4",
-        "name": "Chapati flour (unga wa ngano)",
+        "name": "Ajab all-purpose flour (unga wa ngano)",
         "quantity": "2 packets of 2 kg each (4 kg)",
         "rate": "180/pack",
         "budget": 360,
@@ -239,8 +239,8 @@ const CATEGORIES = [
     "items": [
       {
         "id": "E1",
-        "name": "Cooking oil (mafuta ya kupikia)",
-        "quantity": "1 jerrican of 5 litres",
+        "name": "Avena vegetable cooking oil (mafuta ya kupikia)",
+        "quantity": "1 jerrican of 5 L",
         "rate": "1,500",
         "budget": 1500,
         "units": 1,
@@ -249,8 +249,8 @@ const CATEGORIES = [
       },
       {
         "id": "E2",
-        "name": "Salt (chumvi)",
-        "quantity": "2 packets of 500 g (1 kg)",
+        "name": "Kensalt table salt (chumvi)",
+        "quantity": "2 packets of 500 g each (1 kg)",
         "rate": "50",
         "budget": 50,
         "units": 2,
@@ -259,8 +259,8 @@ const CATEGORIES = [
       },
       {
         "id": "E3",
-        "name": "Tomato paste (concentrate)",
-        "quantity": "4 sachets of 70 g each (280 g)",
+        "name": "Peptang & Clovers tomato paste",
+        "quantity": "3 Peptang and 1 Clovers sachet, 70 g each (280 g total)",
         "rate": "80/pack",
         "budget": 320,
         "units": 4,
@@ -269,8 +269,8 @@ const CATEGORIES = [
       },
       {
         "id": "E4",
-        "name": "Black pepper (pilipili manga)",
-        "quantity": "1 packet/container of 100 g",
+        "name": "Tropical Heat black pepper (pilipili manga)",
+        "quantity": "1 packet of 100 g",
         "rate": "340",
         "budget": 340,
         "units": 1,
@@ -279,8 +279,8 @@ const CATEGORIES = [
       },
       {
         "id": "E5",
-        "name": "Pilau masala (viungo vya pilau)",
-        "quantity": "1 packet/container of 100 g",
+        "name": "Royco pilau masala",
+        "quantity": "1 packet of 100 g",
         "rate": "150",
         "budget": 150,
         "units": 1,
@@ -295,8 +295,8 @@ const CATEGORIES = [
     "items": [
       {
         "id": "F1",
-        "name": "UHT milk (maziwa)",
-        "quantity": "12 packets of 500 ml (6 L)",
+        "name": "Carrefour UHT milk (maziwa)",
+        "quantity": "12 packets of 500 ml each (6 L)",
         "rate": "720/carton",
         "budget": 720,
         "units": 12,
@@ -305,8 +305,8 @@ const CATEGORIES = [
       },
       {
         "id": "F2",
-        "name": "Majani (Fahari ya Kenya/Ketepa)",
-        "quantity": "1 packet of 250 g (loose leaves)",
+        "name": "Fahari ya Kenya loose tea (majani)",
+        "quantity": "1 packet of 250 g loose tea",
         "rate": "120",
         "budget": 120,
         "units": 1,
@@ -315,8 +315,8 @@ const CATEGORIES = [
       },
       {
         "id": "F3",
-        "name": "Sugar (sukari)",
-        "quantity": "2 packets of 1 kg (2 kg)",
+        "name": "Mumias white sugar (sukari)",
+        "quantity": "2 packets of 1 kg each (2 kg)",
         "rate": "320",
         "budget": 320,
         "units": 2,
@@ -351,8 +351,8 @@ const CATEGORIES = [
     "items": [
       {
         "id": "G1",
-        "name": "Serviettes (paper napkins)",
-        "quantity": "4 packets of 100 serviettes (400 sheets)",
+        "name": "Tena Cocktail serviettes",
+        "quantity": "4 packets of 100 serviettes each (400 sheets)",
         "rate": "105/pack",
         "budget": 210,
         "units": 4,
@@ -361,8 +361,8 @@ const CATEGORIES = [
       },
       {
         "id": "G2",
-        "name": "Aluminium foil (foil paper)",
-        "quantity": "1 roll (30 cm wide, 30 m long)",
+        "name": "Carrefour aluminium foil",
+        "quantity": "1 roll (30 cm × 30 m)",
         "rate": "800",
         "budget": 800,
         "units": 1,
@@ -371,8 +371,8 @@ const CATEGORIES = [
       },
       {
         "id": "G3",
-        "name": "Cling film (plastic food wrap)",
-        "quantity": "1 roll (45 cm wide, 30 m long)",
+        "name": "Carrefour cling film",
+        "quantity": "1 roll (45 cm × 30 m)",
         "rate": "320",
         "budget": 320,
         "units": 1,
@@ -381,8 +381,8 @@ const CATEGORIES = [
       },
       {
         "id": "G5",
-        "name": "Disposable cups (300 ml)",
-        "quantity": "4 packets of 25 cups (100 cups)",
+        "name": "Jinice clear cups (300 ml)",
+        "quantity": "4 packets of 300 ml clear cups (25 cups per packet)",
         "rate": "Original allowance for both sizes",
         "budget": 740,
         "units": 4,
@@ -397,7 +397,7 @@ const CATEGORIES = [
     "items": [
       {
         "id": "H1",
-        "name": "Dark soy sauce",
+        "name": "Chain Kwo dark soy sauce",
         "quantity": "1 bottle of 592 ml",
         "rate": "430",
         "budget": 430,
@@ -407,7 +407,7 @@ const CATEGORIES = [
       },
       {
         "id": "H2",
-        "name": "Bicarbonate of soda (baking soda)",
+        "name": "Clovers bicarbonate of soda (baking soda)",
         "quantity": "1 packet of 100 g",
         "rate": "60",
         "budget": 60,
@@ -432,7 +432,7 @@ const CATEGORIES = [
 const KENOL_RECEIPT = {
   "D4": [
     350,
-    "2 packets @ KSh 175"
+    "2 packets @ KSh 175 each"
   ],
   "E1": [
     1199,
@@ -440,7 +440,7 @@ const KENOL_RECEIPT = {
   ],
   "E2": [
     50,
-    "2 packets @ KSh 25"
+    "2 packets @ KSh 25 each"
   ],
   "E3": [
     238,
@@ -456,7 +456,7 @@ const KENOL_RECEIPT = {
   ],
   "F1": [
     840,
-    "12 packets @ KSh 70"
+    "12 packets @ KSh 70 each"
   ],
   "F2": [
     120,
@@ -464,11 +464,11 @@ const KENOL_RECEIPT = {
   ],
   "F3": [
     316,
-    "2 packets @ KSh 158"
+    "2 packets @ KSh 158 each"
   ],
   "G1": [
     340,
-    "4 packets @ KSh 85 (net of return)"
+    "5 packets less 1 returned · 4 @ KSh 85"
   ],
   "G2": [
     819,
@@ -480,7 +480,7 @@ const KENOL_RECEIPT = {
   ],
   "G5": [
     500,
-    "4 packets @ KSh 125; both cup sizes covered"
+    "4 packets @ KSh 125 each"
   ],
   "H1": [
     390,

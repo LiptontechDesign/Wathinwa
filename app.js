@@ -51,7 +51,7 @@ function normalize(raw){
 }
 let storageOK=true;
 let state={};
-const RECEIPT_VERSION="kenol-2026-12-31";
+const RECEIPT_VERSION="kenol-2026-12-31-verified-v2";
 function receiptSnapshot(raw){
   const next=normalize(raw);
   // Receipt totals are authoritative for these items; retain all other saved purchases.
@@ -73,7 +73,7 @@ try{
   readContribution(raw);
   state=importReceipt(raw);
   if(raw?.__receipt!==RECEIPT_VERSION){
-    if(Object.keys(raw||{}).length)localStorage.setItem(STORAGE_KEY+"-before-kenol-receipt",JSON.stringify(raw));
+    if(Object.keys(raw||{}).length)localStorage.setItem(STORAGE_KEY+"-before-kenol-verified-v2",JSON.stringify(raw));
   }
   saveSnapshot(state);
 }catch(e){
@@ -133,6 +133,7 @@ function refreshSummary(){
   byId("subtotal-label").textContent=kenol?"Carrefour spent":"Overall spent";
   byId("bottom-spent").textContent=money(kenol?picked.reduce((n,i)=>n+(totalFor(i)??0),0):s.spent);
   byId("bottom-count").textContent=count+" / "+size+" bought";
+  refreshCategoryTotals();
   if(byId("summary-dialog").open)renderSpendingReport();
 }
 const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
@@ -142,11 +143,37 @@ function match(item){
   if(filter==="done"&&(item.provided||!get(item).done))return false;
   return !query||(item.name+" "+displayName(item)+" "+pack(item)+" "+(KENOL[item.id]||"")+" "+(KENOL_RECEIPT[item.id]?.[1]||"")).toLowerCase().includes(query);
 }
+function itemPriceLabel(item,rec=get(item)){
+  if(item.provided)return "";
+  const paid=totalFor(item,rec);
+  if(rec.done)return paid===null?"Price not recorded":rec.mode==="unit"?"Actual unit price: "+money(Number(rec.value))+" / "+item.unit:"";
+  if(paid!==null)return "Price entered · not yet bought";
+  return "Est. "+money(item.budget);
+}
+function categoryTotalsHTML(items){
+  const buyable=items.filter(i=>!i.provided);
+  const purchased=buyable.filter(i=>get(i).done);
+  const pending=buyable.filter(i=>!get(i).done);
+  const actual=round(purchased.reduce((sum,i)=>sum+(totalFor(i)??0),0));
+  const missing=purchased.filter(i=>totalFor(i)===null).length;
+  const estimated=pending.reduce((sum,i)=>sum+(totalFor(i)??i.budget),0);
+  const parts=[];
+  if(purchased.length)parts.push('<div class="cat-paid">'+money(actual)+'<small>Actual paid'+(missing?' · '+missing+' unpriced':'')+'</small></div>');
+  if(pending.length)parts.push('<div class="cat-est">'+money(estimated)+'<small>Pending estimate</small></div>');
+  if(!buyable.length)parts.push('<div class="cat-paid">Provided<small>No cash cost</small></div>');
+  return parts.join("");
+}
+function refreshCategoryTotals(){
+  for(const section of document.querySelectorAll(".category")){
+    const cat=ACTIVE_CATEGORIES.find(c=>c.id===section.dataset.category);
+    if(cat){const target=section.querySelector(".cat-price");if(target)target.innerHTML=categoryTotalsHTML(cat.items.filter(match));}
+  }
+}
 function rowHTML(item){
   const rec=get(item), paid=totalFor(item,rec), checked=done(item);
-  const status=item.provided?"":rec.done&&paid===null?" · Price needed":!rec.done&&paid!==null?" · Price entered":"";
+
   const label=esc(displayName(item));
-  const maker=KENOL[item.id]&&(kenol||KENOL_RECEIPT[item.id])?'<span class="maker">'+esc(KENOL[item.id])+'</span>':"";
+  const maker=KENOL[item.id]&&kenol&&!KENOL_RECEIPT[item.id]?'<span class="maker">'+esc(KENOL[item.id])+'</span>':"";
   const reference=RECEIPT_REFERENCE_ONLY.has(item.id)?'<span class="reference-photo">Reference photo</span>':"";
   const receipt=KENOL_RECEIPT[item.id];
   const breakdown=receipt&&rec.done&&paid===receipt[0]?'<div class="receipt-detail">'+esc(receipt[1])+'</div>':"";
@@ -154,7 +181,7 @@ function rowHTML(item){
   if(item.provided){
     right='<div class="provided-tag">Provided</div><div class="provided-money">No cash cost</div>';
   }else if(rec.done){
-    right='<strong class="paid">'+(paid===null?"Price needed":money(paid))+'</strong>'+
+    right='<div class="unit-label paid-label">Actual paid</div><strong class="paid">'+(paid===null?"Price needed":money(paid))+'</strong>'+
       '<button type="button" class="edit" data-action="edit" aria-label="Edit price for '+label+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>'+(paid===null?"Add price":"Edit price")+'</button>';
   }else{
     right=(rec.mode==="unit"?'<div class="unit-label">Price per '+esc(item.unit)+'</div>':'<div class="unit-label">Total paid</div>')+
@@ -165,16 +192,14 @@ function rowHTML(item){
   return '<article class="item'+(checked?" done":"")+(item.provided?" provided":"")+'" data-item="'+item.id+'"><div class="row">'+
     '<button class="check" type="button" '+(item.provided?'disabled aria-label="Already provided"':'role="checkbox" aria-checked="'+rec.done+'" aria-label="Mark '+label+' '+(rec.done?"as pending. Hold for 1.5 seconds or press Enter to confirm":"bought")+'" data-action="toggle"')+'><span>'+tick+'</span></button>'+
     (item.id.startsWith("X-")?'<div class="product-photo custom-photo" aria-label="Additional item">＋</div>':'<button class="product-photo" type="button" data-action="photo" aria-label="View photo of '+label+'"><img loading="lazy" src="'+esc(photo(item))+'" alt=""></button>')+
-    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p>'+breakdown+reference+'<div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">Est. '+money(item.budget)+esc(status)+'</div></div>'+
+    '<div class="item-info" '+(item.provided?'':'data-action="toggle"')+'><p class="name">'+label+'</p>'+maker+'<p class="qty">'+esc(pack(item))+'</p>'+breakdown+reference+'<div class="budget'+(rec.done&&!item.provided&&paid===null?" missing":"")+'">'+esc(itemPriceLabel(item,rec))+'</div></div>'+
     '<div class="price-box">'+right+'<button type="button" class="remove-item" data-action="remove" aria-label="Remove '+label+'">Remove</button></div></div></article>';
 }
 function render(){
   stopHold();
   const displayed=ACTIVE_CATEGORIES.map(cat=>({...cat,items:cat.items.filter(match)})).filter(c=>c.items.length);
   byId("list").innerHTML=displayed.map(cat=>{
-    const full=ACTIVE_CATEGORIES.find(c=>c.id===cat.id);
-    const budget=full.items.filter(i=>!i.provided&&!removedIds.has(i.id)&&inScope(i)).reduce((a,i)=>a+i.budget,0);
-    return '<section class="category" data-category="'+cat.id+'"><div class="category-head"><h2>'+esc(cat.name)+'</h2><div class="cat-price">'+money(budget)+'<small>Cash estimate</small></div></div>'+cat.items.map(rowHTML).join("")+'</section>';
+    return '<section class="category" data-category="'+cat.id+'"><div class="category-head"><h2>'+esc(cat.name)+'</h2><div class="cat-price">'+categoryTotalsHTML(cat.items)+'</div></div>'+cat.items.map(rowHTML).join("")+'</section>';
   }).join("");
   byId("empty").hidden=displayed.length>0;
   if(!displayed.length){
@@ -202,7 +227,7 @@ function toast(message){
 function updateRow(item, row){
   const rec=get(item), paid=totalFor(item,rec);
   const b=row.querySelector(".budget");
-  b.textContent="Est. "+money(item.budget)+(rec.done&&paid===null?" · Price needed":!rec.done&&paid!==null?" · Price entered":"");
+  b.textContent=itemPriceLabel(item,rec);
   b.classList.toggle("missing",rec.done&&paid===null);
   const computed=row.querySelector(".actual-total");
   if(computed)computed.textContent=paid===null?"Total —":"Total "+money(paid);
@@ -216,7 +241,7 @@ byId("list").addEventListener("click",e=>{
     byId("photo-large").src=photo(item);
     byId("credit").textContent=RECEIPT_REFERENCE_ONLY.has(item.id)?"Reference photo source ↗":KENOL[item.id]?"View on Carrefour Kenya ↗":"Photo source ↗";
     byId("photo-note").textContent=RECEIPT_REFERENCE_ONLY.has(item.id)?"Illustrative photo; actual brand is shown above.":"Packaging may vary.";
-    byId("photo-title").textContent=(KENOL[item.id]?KENOL[item.id]+" · ":"")+displayName(item);
+    byId("photo-title").textContent=(KENOL[item.id]&&!KENOL_RECEIPT[item.id]?KENOL[item.id]+" · ":"")+displayName(item);
     byId("photo-qty").textContent=pack(item)+(item.provided?" · Already provided":"");
     byId("credit").href=PHOTO_SOURCES[item.id];
     byId("preview").showModal();
@@ -519,7 +544,7 @@ const REPORT_QTY={
   A2:"1 goat", B3:"1½ buckets", B6:"3 pieces (~3 kg)", B7:"8 bunches", B8:"5 bunches", B9:"5 bunches", B10:"4 bulbs", B11:"750 g", B12:"8–12 pieces", B13:"~100 g",
   C2:"4 pieces",D1:"3 kg",D2:"10–16 cobs",D4:"2 × 2 kg",E1:"5 L",E2:"2 × 500 g",E3:"4 × 70 g",E4:"100 g",E5:"100 g",
   F1:"12 × 500 ml",F2:"250 g",F3:"2 × 1 kg",F4:"3 × 24 bottles",F5:"5 × 12 bottles",
-  G1:"4 × 100 sheets",G2:"1 roll (30 m)",G3:"1 roll (30 m)",G5:"4 × 25 cups",H1:"592 ml",H2:"100 g",H3:"1 bunch each"
+  G1:"4 × 100 sheets",G2:"30 cm × 30 m",G3:"45 cm × 30 m",G5:"4 packs (25 each)",H1:"592 ml",H2:"100 g",H3:"1 bunch each"
 };
 function reportName(item){
   if(item.id.startsWith("X-")||item.id==="G5")return displayName(item);

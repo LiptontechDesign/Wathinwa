@@ -181,3 +181,12 @@ html{scroll-padding-top:175px}
 .contributions-overview strong{text-align:right;font-variant-numeric:tabular-nums}
 #contribution-preview{color:var(--green-dark);font-weight:700;margin:11px 0 0}
 #collection-target{font-size:.74rem}
+
+.budget:empty{display:none}
+.paid-label{text-align:right;color:#456a55}
+.cat-price{display:flex;gap:11px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.cat-price .cat-paid{color:#22654e}
+.cat-price .cat-est{color:#65776d}
+.cat-price small{font-size:.66rem}
+@media(max-width:390px){.cat-price{gap:5px;flex-direction:column;align-items:flex-end}}
+.item.done .name,.item.done .qty{text-decoration:line-through}
