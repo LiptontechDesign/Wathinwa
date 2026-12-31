@@ -7,7 +7,7 @@
   <meta name="description" content="Wathinwa family celebration shopping checklist and actual spending tracker.">
   <title>Wathinwa Shopping List</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261231-4">
+  <link rel="stylesheet" href="style.css?v=20261231-5">
 </head>
 <body>
   <main class="app">
@@ -26,7 +26,7 @@
       <div class="stores" role="group" aria-label="Shopping location">
         <button id="full" aria-pressed="true">Full list</button>
         <button id="kenol" aria-pressed="false">Carrefour Kenol <span id="left"></span></button>
-        <button id="summary-button" type="button" aria-haspopup="dialog" aria-controls="summary-dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg> Summary</button>
+        <button id="summary-button" type="button" aria-haspopup="dialog" aria-controls="summary-dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg> Receipt</button>
       </div>
       <div class="tabs" role="group" aria-label="Show items">
         <button class="tab active" data-filter="all" aria-pressed="true">All <span id="all-count">38</span></button>
@@ -40,7 +40,7 @@
     <p class="list-label"><span id="scope">Shopping list</span><span>Actual price (KSh)</span></p>
     <div id="list"></div>
     <div id="empty" hidden class="empty"><div class="empty-icon">✓</div><h2 id="empty-title">Nothing to show</h2><p id="empty-text"></p><button id="clear-filter" class="secondary">Show all items</button></div>
-    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v4</small></footer>
+    <footer>Original accounting budget: <strong>KSh 44,660</strong><br><span id="save-state">Checking saved progress…</span><br><small>Shopping list · v5</small></footer>
   </main>
   <div class="bottom-bar"><div><span id="subtotal-label">Actual spent</span><strong id="bottom-spent">KSh 6,132</strong></div><div class="bottom-right"><span id="bottom-count">15 / 37 bought</span><span class="saved-text" id="bottom-save">Checking saves…</span></div></div>
   <div id="hold-panel" hidden role="status">
@@ -83,29 +83,30 @@
   </dialog>
   <dialog id="summary-dialog" aria-labelledby="summary-heading">
     <div class="summary-toolbar">
-      <button type="button" id="summary-close" aria-label="Close spending summary">← Back</button>
+      <button type="button" id="summary-close" aria-label="Close receipt">← Back</button>
       <button type="button" id="save-summary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Save image</button>
+      <button type="button" id="print-summary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3v-8h18v8h-3M6 14h12v7H6z"/></svg> Print receipt</button>
     </div>
     <section class="summary-sheet" id="summary-sheet">
       <header class="summary-heading">
-        <h2 id="summary-heading">Wathinwa Family Celebration</h2>
-        <p>Spending summary · 31 Dec 2026 – 1 Jan 2027</p>
+        <h2 id="summary-heading">WATHINWA</h2>
+        <p>Family celebration · Nyeri</p>
+        <div class="receipt-label">SHOPPING RECEIPT</div>
+        <p>31 Dec 2026 – 1 Jan 2027</p>
         <small id="report-date"></small>
       </header>
+      <table class="report-table"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Paid (KSh)</th></tr></thead><tbody id="report-rows"></tbody></table>
+      <div class="receipt-grand-total"><span>TOTAL PAID</span><strong id="report-total"></strong></div>
       <div class="report-totals">
-        <div class="report-spent"><span>Actual spent</span><strong id="report-spent"></strong></div>
-        <div><span>Cash budget</span><strong id="report-budget"></strong></div>
+        <div><span>Original cash budget</span><strong id="report-budget"></strong></div>
         <div><span id="report-balance-label">Cash remaining</span><strong id="report-balance"></strong></div>
       </div>
       <div class="report-progress"><strong id="report-bought"></strong><span id="report-pending"></span></div>
-      <div class="report-track"><div id="report-fill"></div></div>
-      <h3>Purchased items</h3>
-      <table class="report-table"><thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Paid (KSh)</th></tr></thead><tbody id="report-rows"></tbody><tfoot><tr><th scope="row" colspan="2">Total recorded spending</th><td id="report-total"></td></tr></tfoot></table>
       <div id="report-provided" class="report-provided" hidden></div>
       <p id="report-warning" class="report-warning" hidden></p>
-      <p class="report-note">Family purchases only. Removed items and personal purchases are excluded. Pending items do not count as spending.</p>
+      <p class="report-note">Family shopping record. Pending and removed items are excluded from total paid.</p>
     </section>
-    <p class="summary-hint">Save image captures the entire summary, even when it is longer than your screen.</p>
+    <p class="summary-hint">Print as an 80 mm receipt or save as PDF using your print menu. Save image captures the whole receipt.</p>
   </dialog>
   <dialog id="preview" aria-labelledby="photo-title">
     <form method="dialog"><button aria-label="Close photo" autofocus>×</button></form>
@@ -114,7 +115,8 @@
     <p id="photo-qty"></p>
     <small><span id="photo-note">Packaging may vary.</span> · <a id="credit" target="_blank" rel="noopener noreferrer">Photo source ↗</a></small>
   </dialog>
-  <script src="sources.js?v=20261231-4"></script>
-  <script src="data.js?v=20261231-4"></script><script src="app.js?v=20261231-4"></script>
+  <div id="receipt-print" aria-hidden="true"></div>
+  <script src="sources.js?v=20261231-5"></script>
+  <script src="data.js?v=20261231-5"></script><script src="app.js?v=20261231-5"></script>
 </body>
 </html>

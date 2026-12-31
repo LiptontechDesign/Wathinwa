@@ -503,7 +503,7 @@ function spendingReport(){
   const date=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
   return {rows,provided,budget:CASH_BUDGET,spent:s.spent,balance:remaining,bought:s.bought,pending:BUYABLE.length-s.bought,unpriced:s.unpriced,date,
     pct:BUYABLE.length?Math.round(s.bought*100/BUYABLE.length):100,
-    note:"Family purchases only. Removed items and personal purchases are excluded. Pending items do not count as spending."
+    note:"Family shopping record. Pending and removed items are excluded from total paid."
   };
 }
 const reportBalanceLabel=r=>r.balance<0?"Over cash budget":"Cash remaining";
@@ -515,16 +515,14 @@ const reportProvided=r=>r.provided.length?"Provided: "+r.provided.join(", ")+" �
 const reportAmount=row=>row.paid===null?"Not entered":currency.format(row.paid);
 function renderSpendingReport(r=spendingReport()){
   byId("report-date").textContent="As at "+r.date+" EAT";
-  byId("report-spent").textContent=money(r.spent);
   byId("report-budget").textContent=money(r.budget);
   byId("report-balance-label").textContent=reportBalanceLabel(r);
   byId("report-balance").textContent=reportBalance(r);
   byId("report-balance").classList.toggle("over",r.balance<0);
   byId("report-bought").textContent=reportBought(r);
   byId("report-pending").textContent=reportPending(r);
-  byId("report-fill").style.width=r.pct+"%";
   byId("report-rows").innerHTML=r.rows.length?r.rows.map(row=>'<tr><td>'+esc(row.name)+'</td><td>'+esc(row.qty)+'</td><td'+(row.paid===null?' class="unpriced"':'')+'>'+esc(reportAmount(row))+'</td></tr>').join(""):'<tr><td colspan="3">No purchased items recorded yet.</td></tr>';
-  byId("report-total").textContent=currency.format(r.spent);
+  byId("report-total").textContent=money(r.spent);
   byId("report-provided").hidden=!r.provided.length;
   byId("report-provided").textContent=reportProvided(r);
   byId("report-warning").hidden=!r.unpriced;
@@ -537,9 +535,37 @@ byId("summary-button").onclick=()=>{
 };
 byId("summary-close").onclick=()=>byId("summary-dialog").close();
 
-// Export the full report as one high-resolution PNG directly on the device.
+// Print just the receipt at 80mm wide, with height calculated from its contents.
+function prepareReceiptPrint(){
+  renderSpendingReport();
+  const root=byId("receipt-print");
+  root.classList.add("receipt-measure");
+  const sheet=byId("summary-sheet").cloneNode(true);
+  sheet.removeAttribute("id");
+  sheet.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
+  root.replaceChildren(sheet);
+  const height=Math.max(90,Math.min(1000,Math.ceil(sheet.getBoundingClientRect().height*25.4/96)+9));
+  let style=byId("receipt-page-size");
+  if(!style){style=document.createElement("style");style.id="receipt-page-size";document.head.appendChild(style);}
+  style.textContent="@page { size: 80mm "+height+"mm; margin: 3mm; }";
+  document.body.classList.add("printing-receipt");
+}
+function finishReceiptPrint(){
+  const root=byId("receipt-print");
+  root.replaceChildren();root.classList.remove("receipt-measure");
+  byId("receipt-page-size")?.remove();
+  document.body.classList.remove("printing-receipt");
+}
+byId("print-summary").onclick=()=>{
+  try{prepareReceiptPrint();window.print();}
+  catch(e){finishReceiptPrint();toast("Print unavailable. Save the receipt image instead.");}
+};
+window.addEventListener("beforeprint",()=>{if(byId("summary-dialog").open)prepareReceiptPrint()});
+window.addEventListener("afterprint",finishReceiptPrint);
+
+// Export the entire black-and-white receipt as one PNG directly on the device.
 function reportImage(r){
-  const W=840,pad=32,right=W-pad,ink="#173327",muted="#5b6d63",green="#164437",light="#eaf2eb";
+  const W=560,pad=24,right=W-pad,ink="#151515",muted="#424242";
   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
   const family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
   const font=(size,weight=500)=>weight+" "+size+"px "+family;
@@ -557,55 +583,59 @@ function reportImage(r){
     return lines;
   }
   const rows=r.rows.map(row=>{
-    const name=wrap(row.name,340,21,650),qty=wrap(row.qty,230,20),amount=wrap(reportAmount(row),158,20,650);
-    return {row,name,qty,amount,h:Math.max(name.length,qty.length,amount.length)*27+13};
+    const name=wrap(row.name,238,19,600),qty=wrap(row.qty,144,18),amount=wrap(reportAmount(row),110,18,650);
+    return {name,qty,amount,h:Math.max(name.length,qty.length,amount.length)*23+9};
   });
   const provided=reportProvided(r),warning=reportMissing(r);
-  const providedLines=provided?wrap(provided,746,19,600):[];
-  const warningLines=warning?wrap(warning,746,18):[];
-  const noteLines=wrap(r.note,776,17);
-  const H=334+Math.max(40,rows.reduce((n,row)=>n+row.h,0))+49+
-    (providedLines.length?providedLines.length*24+24:0)+(warningLines.length?warningLines.length*23+17:0)+noteLines.length*22+32;
-  // Stay within mobile canvas limits if a user adds an unusually large number of items.
-  const scale=Math.min(1.6,7800/H,1400/W);
+  const providedLines=provided?wrap(provided,W-pad*2,18):[];
+  const warningLines=warning?wrap(warning,W-pad*2,18,650):[];
+  const noteLines=wrap(r.note,W-pad*2,16);
+  const H=225+Math.max(40,rows.reduce((n,row)=>n+row.h,0))+165+
+    (providedLines.length?providedLines.length*22+8:0)+(warningLines.length?warningLines.length*22+8:0)+noteLines.length*20+42;
+  const scale=Math.min(2.4,7800/H,1400/W);
   canvas.width=Math.ceil(W*scale);canvas.height=Math.ceil(H*scale);
   ctx.scale(scale,scale);ctx.textBaseline="top";
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+  function dash(y){for(let x=pad;x<right;x+=12)rect(x,y,Math.min(7,right-x),1,muted);}
   function txt(str,x,y,size,weight=500,color=ink,align="left",maxWidth){
     ctx.fillStyle=color;ctx.font=font(size,weight);ctx.textAlign=align;
     if(maxWidth)ctx.fillText(str,x,y,maxWidth);else ctx.fillText(str,x,y);
   }
-  function lineText(lines,x,y,size,weight,color,align="left",step=27){lines.forEach((l,i)=>txt(l,x,y+i*step,size,weight,color,align))}
-  rect(0,0,W,H,"#fff");rect(0,0,W,8,green);
-  txt("Wathinwa Family Celebration",W/2,28,32,800,green,"center",W-2*pad);
-  txt("Spending summary · 31 Dec 2026 – 1 Jan 2027",W/2,68,19,550,muted,"center");
-  txt("As at "+r.date+" EAT",W/2,94,17,500,muted,"center");
-  let y=131;
-  const boxWidth=(W-pad*2)/3;
-  const metrics=[["Actual spent",money(r.spent)],["Cash budget",money(r.budget)],[reportBalanceLabel(r),reportBalance(r)]];
-  metrics.forEach(([label,value],i)=>{
-    const x=pad+i*boxWidth;rect(x,y,boxWidth,86,i===0?green:light);
-    if(i)rect(x,y,1,86,"#dce8dd");
-    txt(label,x+12,y+12,18,650,i===0?"#cfebda":muted,"left",boxWidth-24);
-    txt(value,x+12,y+39,28,800,i===0?"white":i===2&&r.balance<0?"#a94436":green,"left",boxWidth-24);
-  });
-  y=233;txt(reportBought(r),pad,y,19,700,green);txt(reportPending(r),right,y,19,500,muted,"right");
-  rect(pad,y+27,W-2*pad,7,"#e5ede6");rect(pad,y+27,(W-2*pad)*r.pct/100,7,"#4c996c");
-  txt("Purchased items",pad,280,22,750,green);y=310;
-  rect(pad,y,W-2*pad,28,light);txt("Item",pad+6,y+3,17,700,green);txt("Quantity",pad+358,y+3,17,700,green);txt("Paid (KSh)",right-6,y+3,17,700,green,"right");y+=28;
-  if(!rows.length){txt("No purchased items recorded yet.",pad+6,y+8,20,500,muted);y+=40;}
-  else for(const a of rows){
-    lineText(a.name,pad+6,y+6,21,650,ink);
-    lineText(a.qty,pad+358,y+6,20,500,muted);
-    lineText(a.amount,right-6,y+6,20,650,a.row.paid===null?"#9c6b27":ink,"right");
-    y+=a.h;rect(pad,y-1,W-2*pad,1,"#e7eee8");
+  function lineText(lines,x,y,size,weight,color,align="left",step=23){lines.forEach((l,i)=>txt(l,x,y+i*step,size,weight,color,align))}
+  rect(0,0,W,H,"#fff");
+  txt("WATHINWA",W/2,18,36,850,ink,"center");
+  txt("Family celebration · Nyeri",W/2,66,19,500,muted,"center");
+  txt("SHOPPING RECEIPT",W/2,99,22,800,ink,"center");
+  txt("31 Dec 2026 – 1 Jan 2027",W/2,128,18,500,muted,"center");
+  txt("As at "+r.date+" EAT",W/2,151,16,500,muted,"center");
+  dash(178);
+  txt("Item",pad,188,18,700,ink);
+  txt("Qty",pad+248,188,18,700,ink);
+  txt("Paid (KSh)",right,188,18,700,ink,"right");
+  dash(216);
+  let y=225;
+  if(!rows.length){txt("No purchased items recorded yet.",pad,y,19,500,muted);y+=40;}
+  else for(const row of rows){
+    lineText(row.name,pad,y,19,600,ink);
+    lineText(row.qty,pad+248,y,18,500,muted);
+    lineText(row.amount,right,y,18,650,ink,"right");
+    y+=row.h;
   }
-  rect(pad,y,W-2*pad,42,light);
-  txt("Total recorded spending",pad+6,y+9,21,750,green);
-  txt(currency.format(r.spent),right-6,y+9,22,800,green,"right");y+=49;
-  if(providedLines.length){const h=providedLines.length*24+16;rect(pad,y,W-2*pad,h,"#f0f6f0");rect(pad,y,4,h,"#83b596");lineText(providedLines,pad+12,y+8,19,600,green,"left",24);y+=h+8;}
-  if(warningLines.length){lineText(warningLines,pad,y+4,18,550,"#945f20","left",23);y+=warningLines.length*23+17;}
-  lineText(noteLines,pad,y+8,17,500,muted,"left",22);
+  dash(y+3);txt("TOTAL PAID",pad,y+15,23,800,ink);
+  txt(money(r.spent),right,y+10,31,850,ink,"right",W/2);
+  y+=53;dash(y);
+  txt("Original cash budget",pad,y+12,18,500,ink);
+  txt(money(r.budget),right,y+12,18,700,ink,"right",W/2);
+  txt(reportBalanceLabel(r),pad,y+40,18,500,ink);
+  txt(reportBalance(r),right,y+40,18,700,ink,"right",W/2);
+  y+=70;dash(y);
+  txt(reportBought(r),pad,y+10,17,650,ink);
+  txt(reportPending(r),right,y+10,17,500,muted,"right");
+  y+=39;
+  if(providedLines.length){lineText(providedLines,pad,y,18,500,ink,"left",22);y+=providedLines.length*22+8;}
+  if(warningLines.length){lineText(warningLines,pad,y,18,650,ink,"left",22);y+=warningLines.length*22+8;}
+  dash(y+3);
+  lineText(noteLines,W/2,y+13,16,500,muted,"center",20);
   return canvas;
 }
 byId("save-summary").onclick=()=>{
@@ -617,7 +647,7 @@ byId("save-summary").onclick=()=>{
       button.disabled=false;
       if(!blob){toast("Could not make an image. Please take a screenshot instead.");return;}
       const url=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=url;a.download="Wathinwa_Spending_Summary.png";document.body.appendChild(a);a.click();a.remove();
+      a.href=url;a.download="Wathinwa_Shopping_Receipt.png";document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
     },"image/png");
   }catch(e){button.disabled=false;toast("Could not make an image. Please take a screenshot instead.");}
