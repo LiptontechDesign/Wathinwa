@@ -62,8 +62,9 @@ function receiptSnapshot(raw){
 function importReceipt(raw){
   return raw?.__receipt===RECEIPT_VERSION?normalize(raw):receiptSnapshot(raw);
 }
+function fullSnapshot(next=state){return {...next,__receipt:RECEIPT_VERSION,__items:customItems,__removed:[...removedIds],__contributed:contributed};}
 function saveSnapshot(next){
-  const payload=JSON.stringify({...next,__receipt:RECEIPT_VERSION,__items:customItems,__removed:[...removedIds],__contributed:contributed});
+  const payload=JSON.stringify(fullSnapshot(next));
   localStorage.setItem(STORAGE_KEY,payload);
   if(localStorage.getItem(STORAGE_KEY)!==payload)throw new Error("Storage verification failed");
 }
@@ -101,8 +102,8 @@ function persist(){
   updateStorage();
 }
 function updateStorage(){
-  byId("save-state").textContent=storageOK?"Your progress is saved on this device.":"Storage is unavailable. Export your shopping record before leaving.";
-  byId("bottom-save").textContent=storageOK?"Saved on device":"Not saved";
+  byId("save-state").textContent=storageOK?"Your shopping data is saved on this device only. Cloud synchronization is not connected.":"Storage is unavailable. Export your shopping record before leaving.";
+  byId("bottom-save").textContent=storageOK?"Saved on this device only":"Not saved";
   byId("save-state").classList.toggle("warn",!storageOK);
   byId("bottom-save").classList.toggle("warn",!storageOK);
 }
@@ -302,6 +303,17 @@ byId("export").addEventListener("click",()=>{
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
   const a=document.createElement("a");a.href=url;a.download="Wathinwa_Shopping_Record.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
+// Complete export, including items, archive, checked states, price modes, contributions and receipt version.
+function transferRecord(){
+  return {format:"wathinwa-shopping-transfer",version:1,exportedAt:new Date().toISOString(),record:fullSnapshot()};
+}
+byId("export-transfer").onclick=()=>{
+  document.querySelector(".options").open=false;
+  const blob=new Blob([JSON.stringify(transferRecord(),null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="Wathinwa_Complete_Shopping_Record.json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
 window.addEventListener("storage",e=>{
   if(e.key===BACKUP){syncBackup();return}
   if(e.key!==STORAGE_KEY)return;
